@@ -125,3 +125,33 @@ export function buildChatPrompt(tokenizer, history, prompt, maxNewTokens = DEFAU
     },
   };
 }
+
+
+/**
+ * Raw completion prompt for the original pretrain base. The base model was
+ * pretrained on plain documents (text + EOS) and never saw the chat template,
+ * so feed the user's text directly without SYSTEM/USER/ASSISTANT markers.
+ */
+export function buildRawPrompt(tokenizer, prompt, maxNewTokens = DEFAULT_MAX_NEW) {
+  const encode = (text) => tokenizer.encode(text, { add_special_tokens: false });
+  const maxCtx = MAX_CTX;
+  const reserve = Math.max(1, Math.min(Math.trunc(maxNewTokens), maxCtx - 16));
+  const inputBudget = maxCtx - reserve;
+  let qIds = encode(prompt);
+  const promptTruncated = qIds.length > inputBudget;
+  if (promptTruncated) qIds = qIds.slice(-inputBudget);
+  return {
+    ids: qIds,
+    info: {
+      used: qIds.length,
+      maxCtx,
+      reserve,
+      inputBudget,
+      systemTokens: 0,
+      turnsUsed: 0,
+      droppedTurns: 0,
+      promptTokens: qIds.length,
+      promptTruncated,
+    },
+  };
+}

@@ -7,3 +7,8 @@ bsk_sync.json
 tools/test_local.mjs
 tools/test_generate_options.mjs
 tools/test_quantized.mjs
+hf_model_base/
+onnx_base_fp16/
+onnx_base_fp32/
+base_model/
+__pycache__/

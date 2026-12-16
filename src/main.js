@@ -7,9 +7,29 @@ import {
   StoppingCriteria,
 } from "@huggingface/transformers";
 import "./style.css";
-import { MAX_CTX, DEFAULT_MAX_NEW, buildChatPrompt, personaFallback } from "./persona.js";
+import { MAX_CTX, DEFAULT_MAX_NEW, buildChatPrompt, buildRawPrompt, personaFallback } from "./persona.js";
 
-const MODEL_ID = "treehole-nanochat";
+// Both directories carry a version suffix because browser Cache API entries
+// are keyed by URL: -v8 is the restored persona model and -base is the
+// untouched pretrain base.
+const MODELS = {
+  persona: {
+    id: "treehole-nanochat-v8",
+    label: "人设模型 v8",
+    loadingTitle: "正在叫醒洞洞…",
+    placeholder: "跟洞洞说点什么…（Enter 发送，Shift+Enter 换行）",
+  },
+  base: {
+    id: "treehole-nanochat-base",
+    label: "原始基座 pretrain",
+    loadingTitle: "正在加载原始基座…",
+    placeholder: "输入一段话，看原始基座怎么续写…（Enter 发送，Shift+Enter 换行）",
+  },
+};
+const query = new URLSearchParams(location.search);
+const initialModelKey = query.get("model") === "base" ? "base" : "persona";
+const MODEL = MODELS[initialModelKey];
+const MODEL_ID = MODEL.id;
 const MAX_NEW = DEFAULT_MAX_NEW;
 
 const $ = (id) => document.getElementById(id);
@@ -43,9 +63,13 @@ const els = {
   speedText: $("speedText"),
   ctxText: $("ctxText"),
   chatSub: $("chatSub"),
+  modelSelect: $("modelSelect"),
+  modelValue: $("modelValue"),
+  guardRow: $("guardToggle")?.closest(".switch-row"),
 };
 
 const state = {
+  modelKey: initialModelKey,
   model: null,
   tokenizer: null,
   runtime: null,
@@ -94,7 +118,7 @@ function resetProgressUI(runtime) {
   els.loadingError.classList.add("hidden");
   els.loadingErrorText.textContent = "";
   els.fallbackBtn.classList.toggle("hidden", runtime?.device !== "webgpu");
-  els.loadingTitle.textContent = "正在叫醒洞洞…";
+  els.loadingTitle.textContent = MODEL.loadingTitle;
   els.loadingDesc.textContent = `首次加载会下载${runtime?.bytesHint || "约 49 MB"}模型，之后浏览器会缓存。`;
 }
 
@@ -222,6 +246,7 @@ async function loadModel(forceDevice = null) {
   configureEnvironment();
   els.loadingPanel.classList.remove("hidden");
   els.chatBody.classList.add("hidden");
+  els.loadingTitle.textContent = MODEL.loadingTitle;
   setStatus("loading", "加载中");
   els.statusDot.classList.add("is-loading");
   els.runtimeValue.textContent = "检测中…";
@@ -238,7 +263,7 @@ async function loadModel(forceDevice = null) {
     state.ready = false;
     setStatus("off", "加载失败");
     els.statusDot.classList.remove("is-loading");
-    els.loadingTitle.textContent = "洞洞没被叫醒";
+    els.loadingTitle.textContent = state.modelKey === "base" ? "原始基座没加载成功" : "洞洞没被叫醒";
     els.loadingDesc.textContent = "WebGPU 初始化失败，可以改用较慢的 WASM 兼容模式。";
     els.loadingErrorText.textContent = friendlyError(err);
     els.loadingError.classList.remove("hidden");
@@ -272,7 +297,7 @@ async function loadModel(forceDevice = null) {
     state.ready = false;
     setStatus("off", "加载失败");
     els.statusDot.classList.remove("is-loading");
-    els.loadingTitle.textContent = "洞洞没被叫醒";
+    els.loadingTitle.textContent = state.modelKey === "base" ? "原始基座没加载成功" : "洞洞没被叫醒";
     els.loadingDesc.textContent =
       runtime.device === "webgpu"
         ? "WebGPU 会话建立失败。可以重试，或改用较慢的 WASM 兼容模式。"
@@ -287,15 +312,18 @@ function onModelReady() {
   const runtime = state.runtime;
   setStatus("on", "已连接");
   els.statusDot.classList.remove("is-loading");
-  els.chatSub.textContent = runtime.label;
+  els.chatSub.textContent = `${MODEL.label} · ${runtime.label}`;
   els.runtimeValue.textContent = runtime.label;
+  els.modelValue.textContent = MODEL.label;
   els.loadingPanel.classList.add("hidden");
   els.chatBody.classList.remove("hidden");
   els.input.disabled = false;
+  els.input.placeholder = MODEL.placeholder;
   els.clearBtn.disabled = false;
   els.switchRuntimeBtn.classList.remove("hidden");
   els.switchRuntimeBtn.textContent =
     runtime.device === "webgpu" ? "改用 WASM 模式（兼容）" : "尝试 WebGPU 模式";
+  els.guardRow?.classList.toggle("hidden", state.modelKey === "base");
   els.input.focus({ preventScroll: true });
   resetChat();
   refreshGuardHint();
@@ -314,6 +342,10 @@ function resetChat() {
 }
 
 function refreshGuardHint(note = "") {
+  if (state.modelKey === "base") {
+    els.guardHint.textContent = "原始基座 · 不提供人设兜底";
+    return;
+  }
   if (note) {
     els.guardHint.textContent = note;
     return;
@@ -417,7 +449,7 @@ async function sendMessage(rawText) {
 
   appendMessage({ role: "user", text });
 
-  const fallback = state.guardOn ? personaFallback(text, state.history) : null;
+  const fallback = state.modelKey === "persona" && state.guardOn ? personaFallback(text, state.history) : null;
   if (fallback) {
     appendMessage({ role: "assistant", text: fallback, badge: "人设兜底", fallback: true });
     state.history.push({ user: text, assistant: fallback });
@@ -435,12 +467,15 @@ async function sendMessage(rawText) {
   const assistant = appendMessage({
     role: "assistant",
     text: "",
-    badge: state.runtime?.label || "19M 模型",
+    badge: MODEL.label,
     pending: true,
     streaming: false,
   });
 
-  const prompt = buildChatPrompt(state.tokenizer, state.history, text, MAX_NEW);
+  const prompt =
+    state.modelKey === "base"
+      ? buildRawPrompt(state.tokenizer, text, MAX_NEW)
+      : buildChatPrompt(state.tokenizer, state.history, text, MAX_NEW);
   const ctxInfo = prompt.info;
   state.lastInfo = ctxInfo;
   els.ctxText.textContent = `${ctxInfo.used} / ${MAX_CTX}`;
@@ -481,6 +516,12 @@ async function sendMessage(rawText) {
     streamer,
     stopping_criteria: new StopOnFlag(),
   };
+  if (state.modelKey === "base") {
+    // The raw pretrain base often puts >50% probability on EOS as a document
+    // end. Force a short minimum continuation so the user sees raw pretraining
+    // behavior instead of an empty reply.
+    genOptions.min_new_tokens = 12;
+  }
   if (temperature > 0) {
     genOptions.temperature = temperature;
     genOptions.top_k = 50;
@@ -519,12 +560,14 @@ async function sendMessage(rawText) {
   assistant.bubble.textContent = finalText;
   if (assistant.meta) {
     const b = assistant.meta.querySelector(".msg-badge");
-    if (b) b.textContent = stopped ? "已手动停止" : state.runtime?.label || "19M 模型";
+    if (b) b.textContent = stopped ? "已手动停止" : MODEL.label;
   }
   const speed = generatedCount / elapsed;
   els.speedText.textContent = generatedCount > 0 ? `${speed.toFixed(1)} tok/s` : "—";
   setStatus("on", stopped ? "已停止" : "已连接");
-  state.history.push({ user: text, assistant: finalText });
+  if (state.modelKey === "persona") {
+    state.history.push({ user: text, assistant: finalText });
+  }
   state.stopRequested = false;
   refreshGuardHint();
   setBusyUI(false);
@@ -576,6 +619,14 @@ els.chips.addEventListener("click", (e) => {
   if (text) sendMessage(text);
 });
 
+els.modelSelect.addEventListener("change", () => {
+  const key = els.modelSelect.value === "base" ? "base" : "persona";
+  const url = new URL(location.href);
+  if (key === "base") url.searchParams.set("model", "base");
+  else url.searchParams.delete("model");
+  location.href = url.toString();
+});
+
 els.retryBtn.addEventListener("click", () => loadModel(state.forcedDevice));
 els.fallbackBtn.addEventListener("click", () => loadModel("wasm"));
 els.switchRuntimeBtn.addEventListener("click", () => {
@@ -586,5 +637,8 @@ els.switchRuntimeBtn.addEventListener("click", () => {
 });
 
 els.tempVal.textContent = Number(els.temp.value).toFixed(2);
+els.modelSelect.value = state.modelKey;
+els.modelValue.textContent = MODEL.label;
+if (state.modelKey === "base") els.guardRow?.classList.add("hidden");
 autoResizeInput();
 loadModel(state.forcedDevice);
