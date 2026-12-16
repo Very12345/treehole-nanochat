@@ -7,7 +7,7 @@ import {
   StoppingCriteria,
 } from "@huggingface/transformers";
 import "./style.css";
-import { MAX_CTX, DEFAULT_MAX_NEW, buildChatPrompt, buildRawPrompt, personaFallback } from "./persona.js";
+import { MAX_CTX, DEFAULT_MAX_NEW, buildChatPrompt, buildContinuePrompt, buildRawPrompt, personaFallback } from "./persona.js";
 
 // Both directories carry a version suffix because browser Cache API entries
 // are keyed by URL: -v8 is the restored persona model and -base is the
@@ -395,10 +395,24 @@ function createMessage({ role, text, badge = "", pending = false, streaming = fa
   }
 
   main.appendChild(bubble);
+
+  let actions = null;
+  let continueBtn = null;
+  if (role === "assistant") {
+    actions = document.createElement("div");
+    actions.className = "msg-actions hidden";
+    continueBtn = document.createElement("button");
+    continueBtn.className = "continue-btn";
+    continueBtn.type = "button";
+    continueBtn.textContent = "继续生成 →";
+    actions.appendChild(continueBtn);
+    main.appendChild(actions);
+  }
+
   row.appendChild(main);
   els.messages.appendChild(row);
   scrollToBottom();
-  return { row, bubble, meta };
+  return { row, bubble, meta, actions, continueBtn };
 }
 
 function appendMessage(opts) {
@@ -434,12 +448,154 @@ class StopOnFlag extends StoppingCriteria {
   }
 }
 
+function hideContinueButtons() {
+  els.messages.querySelectorAll(".msg-actions").forEach((el) => el.classList.add("hidden"));
+}
+
+async function generateOnce(prompt, streamer) {
+  const temperature = Number(els.temp.value);
+  const inputIds = new Tensor(
+    "int64",
+    BigInt64Array.from(prompt.ids.map((x) => BigInt(x))),
+    [1, prompt.ids.length],
+  );
+  const attentionMask = new Tensor(
+    "int64",
+    new BigInt64Array(prompt.ids.length).fill(1n),
+    [1, prompt.ids.length],
+  );
+  const genOptions = {
+    inputs: inputIds,
+    attention_mask: attentionMask,
+    max_new_tokens: MAX_NEW,
+    do_sample: temperature > 0,
+    repetition_penalty: 1.1,
+    eos_token_id: 1,
+    pad_token_id: 0,
+    streamer,
+    stopping_criteria: new StopOnFlag(),
+  };
+  if (state.modelKey === "base") {
+    // The raw pretrain base often puts >50% probability on EOS as a document
+    // end. Force a short minimum continuation so the user sees raw pretraining
+    // behavior instead of an empty reply.
+    genOptions.min_new_tokens = 12;
+  }
+  if (temperature > 0) {
+    genOptions.temperature = temperature;
+    genOptions.top_k = 50;
+    genOptions.top_p = 0.9;
+  }
+  const started = performance.now();
+  const output = await state.model.generate(genOptions);
+  const seq = output.tolist()[0];
+  const newIds = seq.slice(prompt.ids.length);
+  const elapsed = Math.max(0.001, (performance.now() - started) / 1000);
+  return { newIds, generatedCount: newIds.length, elapsed, stopped: state.stopRequested };
+}
+
+function finishAssistant({ assistant, text, generatedCount, elapsed, stopped, hitLimit }) {
+  assistant.bubble.classList.remove("is-streaming");
+  assistant.bubble.textContent = text;
+  if (assistant.meta) {
+    const b = assistant.meta.querySelector(".msg-badge");
+    if (b) b.textContent = stopped ? "已手动停止" : MODEL.label;
+  }
+  const speed = generatedCount / elapsed;
+  els.speedText.textContent = generatedCount > 0 ? `${speed.toFixed(1)} tok/s` : "—";
+  setStatus("on", stopped ? "已停止" : "已连接");
+  assistant.actions?.classList.toggle("hidden", !hitLimit);
+  if (assistant.continueBtn) assistant.continueBtn.disabled = false;
+}
+
+function markGenerationError(err, assistant) {
+  console.error("[generate] failed:", err);
+  assistant.row.classList.add("error");
+  assistant.bubble.classList.remove("is-streaming");
+  assistant.bubble.textContent = `生成出错：${friendlyError(err)}`;
+  if (assistant.meta) {
+    const b = assistant.meta.querySelector(".msg-badge");
+    if (b) b.textContent = "出错";
+  }
+  assistant.actions?.classList.add("hidden");
+  setStatus("on", "已连接");
+  setBusyUI(false);
+  refreshGuardHint();
+}
+
+async function continueGeneration(row) {
+  if (!row || !state.ready || state.busy || !state.history.length) return;
+  const last = state.history[state.history.length - 1];
+  if (!last || typeof last.assistant !== "string") return;
+  const assistant = {
+    row,
+    bubble: row.querySelector(".msg-bubble"),
+    meta: row.querySelector(".msg-meta"),
+    actions: row.querySelector(".msg-actions"),
+    continueBtn: row.querySelector(".continue-btn"),
+  };
+  if (!assistant.bubble) return;
+  hideContinueButtons();
+  state.stopRequested = false;
+  setBusyUI(true);
+  setStatus("on", "继续生成中");
+  els.speedText.textContent = "继续生成中…";
+
+  const baseText = last.assistant;
+  const prompt =
+    state.modelKey === "base"
+      ? buildRawPrompt(state.tokenizer, last.user + baseText, MAX_NEW)
+      : buildContinuePrompt(state.tokenizer, state.history, MAX_NEW);
+  if (!prompt) {
+    setBusyUI(false);
+    refreshGuardHint();
+    return;
+  }
+  state.lastInfo = prompt.info;
+  els.ctxText.textContent = `${prompt.info.used} / ${MAX_CTX}`;
+
+  let streamed = "";
+  const streamer = new TextStreamer(state.tokenizer, {
+    skip_prompt: true,
+    skip_special_tokens: true,
+    callback_function: (chunk) => {
+      streamed += chunk;
+      assistant.bubble.classList.remove("is-streaming");
+      assistant.bubble.textContent = baseText + streamed;
+      assistant.bubble.classList.add("is-streaming");
+      scrollToBottom();
+    },
+  });
+  let result;
+  try {
+    result = await generateOnce(prompt, streamer);
+  } catch (err) {
+    markGenerationError(err, assistant);
+    return;
+  }
+  const { newIds, generatedCount, elapsed, stopped } = result;
+  const continuation =
+    state.tokenizer.decode(newIds, { skip_special_tokens: true }).trim() || streamed.trim();
+  const finalText = continuation ? baseText + continuation : baseText;
+  if (continuation) last.assistant = finalText;
+  const hitLimit =
+    Boolean(continuation) &&
+    !stopped &&
+    newIds.length >= MAX_NEW &&
+    Number(newIds[newIds.length - 1]) !== 1;
+  finishAssistant({ assistant, text: finalText, generatedCount, elapsed, stopped, hitLimit });
+  state.stopRequested = false;
+  refreshGuardHint();
+  setBusyUI(false);
+}
+
 async function sendMessage(rawText) {
   const text = String(rawText ?? "").trim();
   if (!text || !state.ready || state.busy) return;
   els.input.value = "";
   autoResizeInput();
   els.chips.classList.add("hidden");
+  hideContinueButtons();
   refreshGuardHint();
 
   appendMessage({ role: "user", text });
@@ -488,81 +644,26 @@ async function sendMessage(rawText) {
     },
   });
 
-  const temperature = Number(els.temp.value);
-  const inputIds = new Tensor(
-    "int64",
-    BigInt64Array.from(prompt.ids.map((x) => BigInt(x))),
-    [1, prompt.ids.length],
-  );
-  const attentionMask = new Tensor(
-    "int64",
-    new BigInt64Array(prompt.ids.length).fill(1n),
-    [1, prompt.ids.length],
-  );
-
-  const genOptions = {
-    inputs: inputIds,
-    attention_mask: attentionMask,
-    max_new_tokens: MAX_NEW,
-    do_sample: temperature > 0,
-    repetition_penalty: 1.1,
-    eos_token_id: 1,
-    pad_token_id: 0,
-    streamer,
-    stopping_criteria: new StopOnFlag(),
-  };
-  if (state.modelKey === "base") {
-    // The raw pretrain base often puts >50% probability on EOS as a document
-    // end. Force a short minimum continuation so the user sees raw pretraining
-    // behavior instead of an empty reply.
-    genOptions.min_new_tokens = 12;
-  }
-  if (temperature > 0) {
-    genOptions.temperature = temperature;
-    genOptions.top_k = 50;
-    genOptions.top_p = 0.9;
-  }
-
-  const started = performance.now();
-  let finalText = "";
-  let generatedCount = 0;
-  let stopped = false;
+  let result;
   try {
-    const output = await state.model.generate(genOptions);
-    const seq = output.tolist()[0];
-    const newIds = seq.slice(prompt.ids.length);
-    generatedCount = newIds.length;
-    finalText = state.tokenizer.decode(newIds, { skip_special_tokens: true }).trim();
-    if (!finalText) finalText = streamed.trim() || "（模型没有生成内容）";
-    stopped = state.stopRequested;
+    result = await generateOnce(prompt, streamer);
   } catch (err) {
-    console.error("[generate] failed:", err);
-    assistant.row.classList.add("error");
-    assistant.bubble.classList.remove("is-streaming");
-    assistant.bubble.textContent = `生成出错：${friendlyError(err)}`;
-    if (assistant.meta) {
-      const b = assistant.meta.querySelector(".msg-badge");
-      if (b) b.textContent = "出错";
-    }
-    setStatus("on", "已连接");
-    setBusyUI(false);
-    refreshGuardHint();
+    markGenerationError(err, assistant);
     return;
   }
-
-  const elapsed = Math.max(0.001, (performance.now() - started) / 1000);
-  assistant.bubble.classList.remove("is-streaming");
-  assistant.bubble.textContent = finalText;
-  if (assistant.meta) {
-    const b = assistant.meta.querySelector(".msg-badge");
-    if (b) b.textContent = stopped ? "已手动停止" : MODEL.label;
-  }
-  const speed = generatedCount / elapsed;
-  els.speedText.textContent = generatedCount > 0 ? `${speed.toFixed(1)} tok/s` : "—";
-  setStatus("on", stopped ? "已停止" : "已连接");
-  if (state.modelKey === "persona") {
-    state.history.push({ user: text, assistant: finalText });
-  }
+  const { newIds, generatedCount, elapsed, stopped } = result;
+  const finalText =
+    state.tokenizer.decode(newIds, { skip_special_tokens: true }).trim() ||
+    streamed.trim() ||
+    "（模型没有生成内容）";
+  // If generation used the whole token budget without emitting EOS, the reply
+  // was cut off mid-sentence. Offer an on-demand continuation button.
+  const hitLimit =
+    !stopped &&
+    newIds.length >= MAX_NEW &&
+    (newIds.length === 0 || Number(newIds[newIds.length - 1]) !== 1);
+  finishAssistant({ assistant, text: finalText, generatedCount, elapsed, stopped, hitLimit });
+  state.history.push({ user: text, assistant: finalText });
   state.stopRequested = false;
   refreshGuardHint();
   setBusyUI(false);
@@ -590,6 +691,13 @@ els.stopBtn.addEventListener("click", () => {
   els.stopBtn.disabled = true;
   els.stopBtn.textContent = "正在停止…";
   setStatus("on", "停止中");
+});
+
+els.messages.addEventListener("click", (e) => {
+  const btn = e.target.closest(".continue-btn");
+  if (!btn) return;
+  const row = btn.closest(".msg");
+  if (row) continueGeneration(row);
 });
 
 els.temp.addEventListener("input", () => {

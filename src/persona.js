@@ -155,3 +155,69 @@ export function buildRawPrompt(tokenizer, prompt, maxNewTokens = DEFAULT_MAX_NEW
     },
   };
 }
+
+
+/**
+ * Build ids for continuing the last assistant turn after it hit the token cap.
+ * The partial assistant text is appended after [ASSISTANT] without an EOS, so
+ * the model picks up exactly where it stopped. Older complete turns are dropped
+ * first; if the partial turn itself is too long, keep its tail plus role markers.
+ */
+export function buildContinuePrompt(tokenizer, history, maxNewTokens = DEFAULT_MAX_NEW) {
+  const encode = (text) => tokenizer.encode(text, { add_special_tokens: false });
+  const maxCtx = MAX_CTX;
+  const reserve = Math.max(1, Math.min(Math.trunc(maxNewTokens), maxCtx - 16));
+  const inputBudget = maxCtx - reserve;
+  const sysIds = [SPECIAL.SYSTEM, ...encode(PERSONA), SPECIAL.EOS];
+  const remaining = inputBudget - sysIds.length;
+  const hist = history || [];
+  if (!hist.length) return null;
+
+  const last = hist[hist.length - 1];
+  const originalUserIds = encode(last.user || "");
+  const originalAssistantIds = encode(last.assistant || "");
+  let uIds = originalUserIds;
+  let aIds = originalAssistantIds;
+  const overhead = 3; // USER marker + EOS + ASSISTANT marker
+  if (uIds.length + aIds.length + overhead > remaining) {
+    // Keep the assistant tail (the text being continued), then as much of the
+    // current user message as still fits.
+    const aBudget = Math.max(0, remaining - overhead - 1);
+    if (aIds.length > aBudget) aIds = aIds.slice(-aBudget);
+    const uBudget = Math.max(0, remaining - overhead - aIds.length);
+    if (uIds.length > uBudget) uIds = uIds.slice(-uBudget);
+  }
+  const latest = [SPECIAL.USER, ...uIds, SPECIAL.EOS, SPECIAL.ASSISTANT, ...aIds];
+  const turns = hist
+    .slice(0, -1)
+    .map(({ user, assistant }) => [
+      SPECIAL.USER,
+      ...encode(user),
+      SPECIAL.EOS,
+      SPECIAL.ASSISTANT,
+      ...encode(assistant),
+      SPECIAL.EOS,
+    ]);
+  const totalLen = (items) => items.reduce((a, t) => a + t.length, 0);
+  let dropped = 0;
+  while (turns.length && totalLen(turns) + latest.length > remaining) {
+    turns.shift();
+    dropped++;
+  }
+  const ids = [...sysIds, ...turns.flat(), ...latest];
+  return {
+    ids,
+    info: {
+      used: ids.length,
+      maxCtx,
+      reserve,
+      inputBudget,
+      systemTokens: sysIds.length,
+      turnsUsed: turns.length,
+      droppedTurns: dropped,
+      promptTokens: uIds.length + aIds.length,
+      promptTruncated: uIds.length < originalUserIds.length || aIds.length < originalAssistantIds.length,
+      assistantPrefixTokens: aIds.length,
+    },
+  };
+}

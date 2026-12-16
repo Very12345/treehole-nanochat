@@ -1314,3 +1314,33 @@ main {
     max-width: 150px;
   }
 }
+
+
+.msg-actions {
+  margin: 7px 3px 0;
+}
+
+.continue-btn {
+  padding: 4px 12px;
+  color: var(--green);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  background: rgba(255, 253, 248, 0.72);
+  border: 1px solid rgba(47, 109, 82, 0.28);
+  border-radius: 999px;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.continue-btn:hover,
+.continue-btn:focus-visible {
+  background: var(--green-soft);
+  border-color: rgba(47, 109, 82, 0.5);
+  outline: none;
+}
+
+.continue-btn:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
