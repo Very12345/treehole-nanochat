@@ -221,3 +221,87 @@ export function buildContinuePrompt(tokenizer, history, maxNewTokens = DEFAULT_M
     },
   };
 }
+
+/**
+ * Role-aware pretraining models (v5): no SYSTEM prefix, no persona.
+ *   [USER] history question [EOS] [ASSISTANT] answer [EOS] ... [USER] q [EOS] [ASSISTANT]
+ */
+export function buildRolePrompt(tokenizer, history, prompt, maxNewTokens = DEFAULT_MAX_NEW) {
+  const encode = (text) => tokenizer.encode(text, { add_special_tokens: false });
+  const maxCtx = MAX_CTX;
+  const reserve = Math.max(1, Math.min(Math.trunc(maxNewTokens), maxCtx - 16));
+  const inputBudget = maxCtx - reserve;
+  let qIds = encode(prompt);
+  const availableQ = Math.max(1, inputBudget - 3);
+  let promptTruncated = false;
+  if (qIds.length > availableQ) {
+    qIds = qIds.slice(-availableQ);
+    promptTruncated = true;
+  }
+  const latest = [SPECIAL.USER, ...qIds, SPECIAL.EOS, SPECIAL.ASSISTANT];
+  const turns = (history || []).map(({ user, assistant }) => [
+    SPECIAL.USER,
+    ...encode(user),
+    SPECIAL.EOS,
+    SPECIAL.ASSISTANT,
+    ...encode(assistant),
+    SPECIAL.EOS,
+  ]);
+  const totalLen = (items) => items.reduce((a, t) => a + t.length, 0);
+  let dropped = 0;
+  while (turns.length && totalLen(turns) + latest.length > inputBudget) {
+    turns.shift();
+    dropped += 1;
+  }
+  const ids = [...turns.flat(), ...latest];
+  return {
+    ids,
+    info: {
+      used: ids.length, maxCtx, reserve, inputBudget, systemTokens: 0,
+      turnsUsed: turns.length, droppedTurns: dropped,
+      promptTokens: qIds.length, promptTruncated,
+    },
+  };
+}
+
+export function buildRoleContinuePrompt(tokenizer, history, maxNewTokens = DEFAULT_MAX_NEW) {
+  const encode = (text) => tokenizer.encode(text, { add_special_tokens: false });
+  const maxCtx = MAX_CTX;
+  const reserve = Math.max(1, Math.min(Math.trunc(maxNewTokens), maxCtx - 16));
+  const inputBudget = maxCtx - reserve;
+  const hist = history || [];
+  if (!hist.length) return null;
+  const last = hist[hist.length - 1];
+  const originalUserIds = encode(last.user || "");
+  const originalAssistantIds = encode(last.assistant || "");
+  let uIds = originalUserIds;
+  let aIds = originalAssistantIds;
+  const overhead = 3; // USER + EOS + ASSISTANT
+  if (uIds.length + aIds.length + overhead > inputBudget) {
+    const aBudget = Math.max(0, inputBudget - overhead - 1);
+    if (aIds.length > aBudget) aIds = aIds.slice(-aBudget);
+    const uBudget = Math.max(0, inputBudget - overhead - aIds.length);
+    if (uIds.length > uBudget) uIds = uIds.slice(-uBudget);
+  }
+  const latest = [SPECIAL.USER, ...uIds, SPECIAL.EOS, SPECIAL.ASSISTANT, ...aIds];
+  const turns = hist.slice(0, -1).map(({ user, assistant }) => [
+    SPECIAL.USER, ...encode(user), SPECIAL.EOS, SPECIAL.ASSISTANT, ...encode(assistant), SPECIAL.EOS,
+  ]);
+  const totalLen = (items) => items.reduce((a, t) => a + t.length, 0);
+  let dropped = 0;
+  while (turns.length && totalLen(turns) + latest.length > inputBudget) {
+    turns.shift();
+    dropped++;
+  }
+  const ids = [...turns.flat(), ...latest];
+  return {
+    ids,
+    info: {
+      used: ids.length, maxCtx, reserve, inputBudget, systemTokens: 0,
+      turnsUsed: turns.length, droppedTurns: dropped,
+      promptTokens: uIds.length + aIds.length,
+      promptTruncated: uIds.length < originalUserIds.length || aIds.length < originalAssistantIds.length,
+      assistantPrefixTokens: aIds.length,
+    },
+  };
+}

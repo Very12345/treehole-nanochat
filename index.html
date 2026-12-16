@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3efe4" />
-    <meta name="description" content="洞洞 · 树洞 NanoChat 19M 双模型演示：默认原始预训练基座，网页可切换到人设模型 v8。纯浏览器本地推理，WebGPU / WASM 自适应。" />
-    <meta property="og:title" content="洞洞 · 树洞 NanoChat 19M" />
-    <meta property="og:description" content="一个 1870 万参数的树洞风格小模型：默认原始预训练基座，可切换到人设模型 v8，在浏览器里直接跑。" />
+    <meta name="description" content="树洞角色模型 v5 · 50M：角色感知预训练，注入简单算术与世界知识；纯浏览器本地推理。" />
+    <meta property="og:title" content="树洞角色模型 v5 · 50M" />
+    <meta property="og:description" content="一个 5000 万参数的树洞角色感知对话模型，注入简单算术和世界知识，在浏览器里直接跑。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23214e3a'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23f3efe4' font-family='serif'%3E%E6%B4%9E%3C/text%3E%3C/svg%3E" />
-    <title>洞洞 · 树洞 NanoChat 19M</title>
+    <title>树洞角色模型 v5 · 50M</title>
   </head>
   <body>
     <div class="page-shell">
@@ -17,7 +17,7 @@
           <span class="brand-mark" aria-hidden="true">洞</span>
           <span class="brand-copy">
             <strong>洞洞</strong>
-            <small>树洞 NanoChat · 19M</small>
+            <small>树洞角色模型 · 50M</small>
           </span>
         </a>
         <nav class="header-nav" aria-label="外链">
@@ -31,12 +31,12 @@
 
       <main>
         <section class="hero">
-          <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>PERSONA v8 / BASE</span></p>
-          <h1>在浏览器里，<br /><em>和洞洞</em>聊两句。</h1>
-          <p class="lede">一个只有 1870 万参数的树洞风格小模型。默认是<strong>原始预训练基座</strong>（只做原始续写）；想让它像朋友一样接话，可以切换到<strong>人设模型 v8</strong>。权重、分词器、推理全部通过静态文件加载，<strong>不会上传你的对话</strong>。</p>
+          <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>ROLE v5 · 50M</span></p>
+          <h1>在浏览器里，<br /><em>试试新版模型。</em></h1>
+          <p class="lede"><strong>树洞角色模型 v5</strong>：约 5000 万参数的从零预训练对话模型，使用 user / assistant 角色 token；以树洞问答语料为主，并注入了固定数据集的简单计算和世界知识。权重、分词器、推理全部静态加载，<strong>不会上传你的对话</strong>。</p>
           <div class="hero-tags" aria-label="特性">
-            <span>默认原始基座 · 人设可选</span>
-            <span>WebGPU / WASM 自适应</span>
+            <span>默认角色模型 v5 · 50M</span>
+            <span>v5 使用 WASM q8</span>
             <span>Transformers.js</span>
             <span>纯静态 · 无需后端</span>
           </div>
@@ -54,8 +54,9 @@
               </div>
               <div class="chat-head-right">
                 <select id="modelSelect" class="model-select" aria-label="选择模型" title="切换模型（页面会重新加载）">
-                  <option value="base" selected>原始基座 pretrain</option>
-                  <option value="persona">人设模型 v8</option>
+                  <option value="v5" selected>树洞角色模型 v5 · 50M</option>
+                  <option value="base">旧版原始基座 19M</option>
+                  <option value="persona">旧版人设模型 v8</option>
                 </select>
                 <div class="chat-status" title="模型运行状态">
                   <span id="statusDot" class="status-dot is-off"></span>
@@ -67,7 +68,7 @@
             <div id="loadingPanel" class="loading-panel">
               <div class="loading-orb" aria-hidden="true"><span>洞</span></div>
               <h2 id="loadingTitle">正在叫醒洞洞…</h2>
-              <p id="loadingDesc" class="loading-desc">首次加载会下载模型（WebGPU 约 49 MB / WASM 约 25 MB），之后浏览器会缓存。</p>
+              <p id="loadingDesc" class="loading-desc">首次加载会下载模型（v5：WASM q8 约 57 MB；旧模型可 WebGPU / WASM），之后浏览器会缓存。</p>
               <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
                 <div id="progressBar" class="progress-fill"></div>
               </div>
@@ -82,17 +83,17 @@
                   <button id="fallbackBtn" class="btn btn-ghost" type="button">改用 WASM 模式</button>
                 </div>
               </div>
-              <p class="loading-footnote">没有键盘、没有服务器。模型下载完成后由你的浏览器推理。</p>
+              <p class="loading-footnote">无后端。模型下载完成后由你的浏览器推理。</p>
             </div>
 
             <div id="chatBody" class="chat-body hidden">
               <div id="messages" class="messages" aria-live="polite" aria-label="对话记录"></div>
               <div id="chips" class="chips" aria-label="快捷提问">
-                <button class="chip" type="button" data-prompt="你是谁？">先认识一下</button>
+                <button class="chip" type="button" data-prompt="请计算：27 + 48 = ?">简单算术</button>
+                <button class="chip" type="button" data-prompt="请计算：95 × 45 = ?">乘法题</button>
+                <button class="chip" type="button" data-prompt="伏兔穴所属的经脉是什么？">世界知识</button>
                 <button class="chip" type="button" data-prompt="今天心情有点不好，能安慰我一下吗？">今天有点丧</button>
-                <button class="chip" type="button" data-prompt="推荐一首适合晚上听的歌">安利一首歌</button>
                 <button class="chip" type="button" data-prompt="期末考试压力好大，怎么办？">期末周焦虑</button>
-                <button class="chip" type="button" data-prompt="你最喜欢什么季节？">你喜欢什么</button>
               </div>
               <div class="composer-area">
                 <div class="composer">
@@ -119,24 +120,24 @@
 
           <aside class="sidebar">
             <section class="side-card persona-card">
-              <p class="card-label">PERSONA / 洞洞</p>
-              <h2>一个普通的树洞同学</h2>
-              <blockquote>“我叫洞洞，树洞里一个普通同学。不知道的事就直说，不装专家。”</blockquote>
+              <p class="card-label">V5 / 角色感知预训练</p>
+              <h2>5000 万参数 · 新一版</h2>
+              <blockquote>“按 user / assistant 角色边界训练；没有额外的人设、自我认知或 SFT 对齐。”</blockquote>
               <ul class="trait-list">
-                <li><span>说话</span>简短、真诚，带一点冷幽默</li>
-                <li><span>喜欢</span>靠窗、雨天、橘猫、老歌、番茄炒蛋</li>
-                <li><span>口味</span>咸豆腐脑、奶茶三分糖少冰；香菜劝退</li>
-                <li><span>原则</span>不编造、不装懂，不承诺做不到的事</li>
+                <li><span>语料</span>扩量清洗的树洞问答 + 固定算术/世界知识数据</li>
+                <li><span>角色</span>user / assistant / eos 专用 token</li>
+                <li><span>算术</span>加减乘、括号、简单数字计算</li>
+                <li><span>知识</span>少量中文事实问答；仍会答错</li>
               </ul>
             </section>
 
             <section class="side-card model-card">
               <p class="card-label">MODEL / 运行状态</p>
               <dl class="model-stats">
-                <div><dt>模型</dt><dd id="modelValue">原始基座 pretrain</dd></div>
-                <div><dt>参数量</dt><dd>18.7M</dd></div>
+                <div><dt>模型</dt><dd id="modelValue">树洞角色模型 v5 · 50M</dd></div>
+                <div><dt>参数量</dt><dd>49.6M（v5）</dd></div>
                 <div><dt>上下文</dt><dd>512 tokens</dd></div>
-                <div><dt>结构</dt><dd>Llama 20L · GQA</dd></div>
+                <div><dt>结构</dt><dd>d_model 384 · 20L · 6 头</dd></div>
                 <div><dt>运行时</dt><dd id="runtimeValue">检测中…</dd></div>
               </dl>
               <div class="live-metrics">
@@ -148,11 +149,10 @@
 
             <section class="side-card note-card">
               <p class="card-label">NOTE / 使用说明</p>
-              <h2>慢慢聊，别全信</h2>
-              <p>这是 19M 研究原型：会跑题、复读、记混，也可能答得离谱。适合玩玩和测试，不适合当可靠助手。</p>
-              <p><strong>默认：原始基座 pretrain</strong>：只做过预训练、未做对话 SFT；输入会被当作树洞文本直接续写，不认识聊天模板，也不使用多轮历史，输出会更混乱，仅用于观察预训练状态。</p>
-              <p><strong>可选：人设模型 v8</strong>：使用对话模板，带“洞洞”人设与多轮历史。此前的算术 SFT 版因过拟合已撤回。</p>
-              <p>建议用桌面版 Chrome / Edge。不支持 WebGPU 时会用 WASM 兼容模式，加载更慢、生成也更慢。</p>
+              <h2>新模型，仍在早期</h2>
+              <p><strong>默认：树洞角色模型 v5（50M）</strong>：从零预训练并扩量清洗旧库问答，另注入少量固定算术/世界知识数据。能区分角色和停止，但回答仍可能偏短、跑题或复读，不是可靠助手。</p>
+              <p><strong>旧版 19M 模型</strong>仍可在下拉框切换（原始基座 / 人设 v8），用于对比。</p>
+              <p>建议用桌面版 Chrome / Edge。v5 使用 WASM q8 以确保兼容；旧版 19M 模型仍可在支持 WebGPU 的浏览器里使用 fp16。</p>
               <label class="switch-row" for="guardToggle">
                 <span>
                   <strong>短身份问题人设兜底（默认关闭，仅人设模型）</strong>
@@ -167,7 +167,7 @@
       </main>
 
       <footer class="site-footer">
-        <span>洞洞 · 树洞 NanoChat 19M · 默认原始基座 / 可切人设 v8</span>
+        <span>树洞角色模型 v5 · 50M · 默认 v5，旧模型可切换</span>
         <span class="footer-sep">·</span>
         <span>Transformers.js + ONNX Runtime Web</span>
         <span class="footer-sep">·</span>

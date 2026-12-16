@@ -7,7 +7,7 @@ import {
   StoppingCriteria,
 } from "@huggingface/transformers";
 import "./style.css";
-import { MAX_CTX, DEFAULT_MAX_NEW, buildChatPrompt, buildContinuePrompt, buildRawPrompt, personaFallback } from "./persona.js";
+import { MAX_CTX, DEFAULT_MAX_NEW, buildChatPrompt, buildContinuePrompt, buildRawPrompt, buildRolePrompt, buildRoleContinuePrompt, personaFallback } from "./persona.js";
 
 // Both directories carry a version suffix because browser Cache API entries
 // are keyed by URL: -v8 is the restored persona model and -base is the
@@ -24,11 +24,20 @@ const MODELS = {
     label: "原始基座 pretrain",
     loadingTitle: "正在加载原始基座…",
     placeholder: "输入一段话，看原始基座怎么续写…（Enter 发送，Shift+Enter 换行）",
+    bytesWebgpu: "约 49 MB", bytesWasm: "约 25 MB",
+  },
+  v5: {
+    id: "treehole-nanochat-v5",
+    label: "树洞角色模型 v5 · 50M",
+    loadingTitle: "正在加载角色模型 v5…",
+    placeholder: "和树洞角色模型 v5 聊聊，或试试算术/知识题…（Enter 发送，Shift+Enter 换行）",
+    bytesWebgpu: "约 125 MB", bytesWasm: "约 57 MB",
+    allowWebGPU: false,
   },
 };
 const query = new URLSearchParams(location.search);
-// Default to the original pretrain base; the persona model is opt-in via ?model=persona or the selector.
-const initialModelKey = query.get("model") === "persona" ? "persona" : "base";
+// Default to the new role-aware v5 model; old models remain opt-in via ?model=base / ?model=persona.
+const initialModelKey = MODELS[query.get("model")] ? query.get("model") : "v5";
 const MODEL = MODELS[initialModelKey];
 const MODEL_ID = MODEL.id;
 const MAX_NEW = DEFAULT_MAX_NEW;
@@ -190,7 +199,7 @@ function configureEnvironment() {
 }
 
 async function detectRuntime(forceDevice) {
-  if (forceDevice !== "wasm" && "gpu" in navigator) {
+  if (MODEL.allowWebGPU !== false && forceDevice !== "wasm" && "gpu" in navigator) {
     let adapter = null;
     try {
       adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
@@ -203,7 +212,7 @@ async function detectRuntime(forceDevice) {
       // Preferred automatic path: use WebGPU fp16 whenever the browser exposes
       // an adapter with shader-f16, regardless of GPU vendor / integrated status.
       if (fp16) {
-        return { device: "webgpu", dtype: "fp16", label: "WebGPU · fp16", bytesHint: "约 49 MB" };
+        return { device: "webgpu", dtype: "fp16", label: "WebGPU · fp16", bytesHint: MODEL.bytesWebgpu || "约 49 MB" };
       }
       if (forceDevice === "webgpu") {
         throw new Error("当前 GPU 不支持 WebGPU shader-f16，无法加载 fp16 模型。");
@@ -216,7 +225,7 @@ async function detectRuntime(forceDevice) {
     device: "wasm",
     dtype: "q8",
     label: "WASM · q8 兼容模式",
-    bytesHint: "约 25 MB",
+    bytesHint: MODEL.bytesWasm || "约 25 MB",
   };
 }
 
@@ -259,7 +268,7 @@ async function loadModel(forceDevice = null) {
     state.ready = false;
     setStatus("off", "加载失败");
     els.statusDot.classList.remove("is-loading");
-    els.loadingTitle.textContent = state.modelKey === "base" ? "原始基座没加载成功" : "洞洞没被叫醒";
+    els.loadingTitle.textContent = state.modelKey === "base" ? "原始基座没加载成功" : state.modelKey === "v5" ? "角色模型 v5 没加载成功" : "洞洞没被叫醒";
     els.loadingDesc.textContent = "WebGPU 初始化失败，可以改用较慢的 WASM 兼容模式。";
     els.loadingErrorText.textContent = friendlyError(err);
     els.loadingError.classList.remove("hidden");
@@ -293,7 +302,7 @@ async function loadModel(forceDevice = null) {
     state.ready = false;
     setStatus("off", "加载失败");
     els.statusDot.classList.remove("is-loading");
-    els.loadingTitle.textContent = state.modelKey === "base" ? "原始基座没加载成功" : "洞洞没被叫醒";
+    els.loadingTitle.textContent = state.modelKey === "base" ? "原始基座没加载成功" : state.modelKey === "v5" ? "角色模型 v5 没加载成功" : "洞洞没被叫醒";
     els.loadingDesc.textContent =
       runtime.device === "webgpu"
         ? "WebGPU 会话建立失败。可以重试，或改用较慢的 WASM 兼容模式。"
@@ -317,9 +326,10 @@ function onModelReady() {
   els.input.placeholder = MODEL.placeholder;
   els.clearBtn.disabled = false;
   els.switchRuntimeBtn.classList.remove("hidden");
+  if (state.modelKey === "v5") els.switchRuntimeBtn.classList.add("hidden");
   els.switchRuntimeBtn.textContent =
     runtime.device === "webgpu" ? "改用 WASM 模式（兼容）" : "尝试 WebGPU 模式";
-  els.guardRow?.classList.toggle("hidden", state.modelKey === "base");
+  els.guardRow?.classList.toggle("hidden", state.modelKey === "base" || state.modelKey === "v5");
   els.input.focus({ preventScroll: true });
   resetChat();
   refreshGuardHint();
@@ -340,6 +350,10 @@ function resetChat() {
 function refreshGuardHint(note = "") {
   if (state.modelKey === "base") {
     els.guardHint.textContent = "原始基座 · 不提供人设兜底";
+    return;
+  }
+  if (state.modelKey === "v5") {
+    els.guardHint.textContent = "角色感知预训练模型 v5 · 不使用人设兜底";
     return;
   }
   if (note) {
@@ -470,7 +484,7 @@ async function generateOnce(prompt, streamer) {
     attention_mask: attentionMask,
     max_new_tokens: MAX_NEW,
     do_sample: temperature > 0,
-    repetition_penalty: 1.1,
+    repetition_penalty: state.modelKey === "v5" ? 1.15 : 1.1,
     eos_token_id: 1,
     pad_token_id: 0,
     streamer,
@@ -546,7 +560,9 @@ async function continueGeneration(row) {
   const prompt =
     state.modelKey === "base"
       ? buildRawPrompt(state.tokenizer, last.user + baseText, MAX_NEW)
-      : buildContinuePrompt(state.tokenizer, state.history, MAX_NEW);
+      : state.modelKey === "v5"
+        ? buildRoleContinuePrompt(state.tokenizer, state.history, MAX_NEW)
+        : buildContinuePrompt(state.tokenizer, state.history, MAX_NEW);
   if (!prompt) {
     setBusyUI(false);
     refreshGuardHint();
@@ -627,7 +643,9 @@ async function sendMessage(rawText) {
   const prompt =
     state.modelKey === "base"
       ? buildRawPrompt(state.tokenizer, text, MAX_NEW)
-      : buildChatPrompt(state.tokenizer, state.history, text, MAX_NEW);
+      : state.modelKey === "v5"
+        ? buildRolePrompt(state.tokenizer, state.history, text, MAX_NEW)
+        : buildChatPrompt(state.tokenizer, state.history, text, MAX_NEW);
   const ctxInfo = prompt.info;
   state.lastInfo = ctxInfo;
   els.ctxText.textContent = `${ctxInfo.used} / ${MAX_CTX}`;
@@ -724,10 +742,10 @@ els.chips.addEventListener("click", (e) => {
 });
 
 els.modelSelect.addEventListener("change", () => {
-  const key = els.modelSelect.value === "base" ? "base" : "persona";
+  const key = els.modelSelect.value;
   const url = new URL(location.href);
-  if (key === "base") url.searchParams.set("model", "base");
-  else url.searchParams.delete("model");
+  if (key === "v5") url.searchParams.delete("model");
+  else url.searchParams.set("model", key);
   location.href = url.toString();
 });
 
@@ -743,6 +761,6 @@ els.switchRuntimeBtn.addEventListener("click", () => {
 els.tempVal.textContent = Number(els.temp.value).toFixed(2);
 els.modelSelect.value = state.modelKey;
 els.modelValue.textContent = MODEL.label;
-if (state.modelKey === "base") els.guardRow?.classList.add("hidden");
+if (state.modelKey === "base" || state.modelKey === "v5") els.guardRow?.classList.add("hidden");
 autoResizeInput();
 loadModel(state.forcedDevice);
