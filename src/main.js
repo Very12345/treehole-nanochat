@@ -199,18 +199,13 @@ async function detectRuntime(forceDevice) {
     }
     if (adapter) {
       const fp16 = adapter.features?.has("shader-f16");
-      const info = adapter.info || {};
-      const vendor = String(info.vendor || "").toLowerCase();
-      const isIntelIntegrated = vendor.includes("intel");
-      if (fp16 && (forceDevice === "webgpu" || !isIntelIntegrated)) {
+      // Preferred automatic path: use WebGPU fp16 whenever the browser exposes
+      // an adapter with shader-f16, regardless of GPU vendor / integrated status.
+      if (fp16) {
         return { device: "webgpu", dtype: "fp16", label: "WebGPU · fp16", bytesHint: "约 49 MB" };
       }
       if (forceDevice === "webgpu") {
-        throw new Error(
-          fp16
-            ? "当前 GPU 未通过 WebGPU 检测。"
-            : "当前 GPU 不支持 WebGPU shader-f16，无法加载 fp16 模型。",
-        );
+        throw new Error("当前 GPU 不支持 WebGPU shader-f16，无法加载 fp16 模型。");
       }
     } else if (forceDevice === "webgpu") {
       throw new Error("浏览器没有提供可用的 WebGPU 适配器。");

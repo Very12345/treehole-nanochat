@@ -37,9 +37,10 @@ https://very12345.github.io/treehole-nanochat/
 - **WebGPU / WASM 自适应**：
   - 检测到 WebGPU 且支持 `shader-f16` 时加载 `onnx/model_fp16.onnx`（约 49 MB）；
   - 否则回退 `onnx/model_quantized.onnx`（int8 动态量化，约 25 MB，单线程 WASM）。
-  - **本机集成显卡（Intel gen-12lp）实测**：WebGPU fp16 约 4–5 tok/s，WASM q8 约 59–69 tok/s；因此自动模式在 Intel 集显上会优先 WASM。独立显卡/Apple Silicon 上通常 WebGPU 更快。可手动覆盖：
-    - `?device=webgpu` 强制 WebGPU（加载 fp16）；
-    - `?device=wasm` 强制 WASM q8；
+  - **自动选择规则**：只要浏览器提供 WebGPU 适配器且支持 `shader-f16`，就自动进入 **WebGPU · fp16**（不再按 GPU 厂商或是否集显区分）；没有 WebGPU，或 GPU 不支持 `shader-f16` 时自动回退 **WASM · q8**。
+  - **性能提示（本机 Intel 集显实测）**：WebGPU fp16 约 4–5 tok/s，WASM q8 约 59–69 tok/s；自动模式现在仍会按你的要求优先 WebGPU。如果在本机觉得慢，可手动切换：
+    - `?device=wasm` 强制 WASM q8（本机更快）；
+    - `?device=webgpu` 强制 WebGPU fp16；当前自动模式已等价于“可用就 WebGPU”；
     - 页面侧栏“切换运行模式”按钮也会跳转对应模式（同时保留当前 `model` 选择）。
 - **默认不插入欢迎气泡**：清空对话后消息区为空，上下文从 `0 / 512` 开始；不会把任何展示性欢迎语写进模型历史。
 - **人设兜底默认关闭**：开启后只对“你是谁？”这类不超过 26 字符的短身份问题返回固定人设句；关闭时全部由人设模型生成。原始基座不提供该兜底。
