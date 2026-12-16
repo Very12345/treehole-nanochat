@@ -1,0 +1,593 @@
+import {
+  env,
+  AutoTokenizer,
+  AutoModelForCausalLM,
+  TextStreamer,
+  Tensor,
+  StoppingCriteria,
+} from "@huggingface/transformers";
+import "./style.css";
+import { MAX_CTX, DEFAULT_MAX_NEW, buildChatPrompt, personaFallback } from "./persona.js";
+
+const MODEL_ID = "treehole-nanochat";
+const MAX_NEW = DEFAULT_MAX_NEW;
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  statusDot: $("statusDot"),
+  statusText: $("statusText"),
+  loadingPanel: $("loadingPanel"),
+  loadingTitle: $("loadingTitle"),
+  loadingDesc: $("loadingDesc"),
+  progressTrack: $("progressTrack"),
+  progressBar: $("progressBar"),
+  progressText: $("progressText"),
+  progressDetail: $("progressDetail"),
+  loadingError: $("loadingError"),
+  loadingErrorText: $("loadingErrorText"),
+  retryBtn: $("retryBtn"),
+  fallbackBtn: $("fallbackBtn"),
+  chatBody: $("chatBody"),
+  messages: $("messages"),
+  chips: $("chips"),
+  input: $("input"),
+  sendBtn: $("sendBtn"),
+  stopBtn: $("stopBtn"),
+  temp: $("temp"),
+  tempVal: $("tempVal"),
+  clearBtn: $("clearBtn"),
+  guardHint: $("guardHint"),
+  guardToggle: $("guardToggle"),
+  runtimeValue: $("runtimeValue"),
+  switchRuntimeBtn: $("switchRuntimeBtn"),
+  speedText: $("speedText"),
+  ctxText: $("ctxText"),
+  chatSub: $("chatSub"),
+};
+
+const state = {
+  model: null,
+  tokenizer: null,
+  runtime: null,
+  ready: false,
+  loading: false,
+  busy: false,
+  history: [],
+  lastInfo: null,
+  stopRequested: false,
+  forcedDevice: (() => {
+    const d = new URLSearchParams(location.search).get("device");
+    return d === "wasm" || d === "webgpu" ? d : null;
+  })(),
+  guardOn: true,
+};
+
+const progressFiles = new Map();
+let progressFrame = 0;
+
+function setStatus(kind, text) {
+  els.statusDot.className = `status-dot is-${kind}`;
+  els.statusText.textContent = text;
+}
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
+  return `${(bytes / 1024 / 1024).toFixed(bytes > 10 * 1024 * 1024 ? 0 : 1)} MB`;
+}
+
+function shortFile(name) {
+  if (!name) return "";
+  return String(name).split("/").pop();
+}
+
+function setProgress(percent, detail) {
+  const p = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
+  els.progressBar.style.width = `${p}%`;
+  els.progressText.textContent = `${Math.round(p)}%`;
+  els.progressTrack.setAttribute("aria-valuenow", String(Math.round(p)));
+  if (detail) els.progressDetail.textContent = detail;
+}
+
+function resetProgressUI(runtime) {
+  progressFiles.clear();
+  setProgress(0, "连接本地资源…");
+  els.loadingError.classList.add("hidden");
+  els.loadingErrorText.textContent = "";
+  els.fallbackBtn.classList.toggle("hidden", runtime?.device !== "webgpu");
+  els.loadingTitle.textContent = "正在叫醒洞洞…";
+  els.loadingDesc.textContent = `首次加载会下载${runtime?.bytesHint || "约 49 MB"}模型，之后浏览器会缓存。`;
+}
+
+function progressCallback(ev) {
+  if (!ev || !ev.status) return;
+  if (ev.status === "progress_total" && ev.total > 0) {
+    const detail =
+      ev.loaded >= ev.total
+        ? "准备初始化模型…"
+        : `下载中 · ${formatBytes(ev.loaded)} / ${formatBytes(ev.total)}`;
+    setProgress(ev.progress ?? (ev.loaded / ev.total) * 100, detail);
+    return;
+  }
+  if (ev.status === "progress" && ev.file) {
+    progressFiles.set(ev.file, {
+      loaded: Math.max(0, Number(ev.loaded) || 0),
+      total: Math.max(0, Number(ev.total) || 0),
+    });
+    // Aggregate per-file progress when the aggregate event is unavailable.
+    let loaded = 0;
+    let total = 0;
+    for (const f of progressFiles.values()) {
+      loaded += f.loaded;
+      total += f.total;
+    }
+    if (total > 0) {
+      setProgress((loaded / total) * 100, `读取 ${shortFile(ev.file)} · ${formatBytes(loaded)} / ${formatBytes(total)}`);
+    } else {
+      els.progressDetail.textContent = `读取 ${shortFile(ev.file)}…`;
+    }
+    return;
+  }
+  if (ev.status === "initiate" && ev.file) {
+    els.progressDetail.textContent = `请求 ${shortFile(ev.file)}…`;
+    return;
+  }
+  if (ev.status === "done" && ev.file) {
+    if (/\.onnx$/i.test(ev.file)) {
+      els.progressDetail.textContent = "权重已读取，正在创建 WebGPU 会话…";
+      setProgress(100, els.progressDetail.textContent);
+    }
+    return;
+  }
+  if (ev.status === "ready") {
+    els.progressDetail.textContent = "模型就绪";
+  }
+}
+
+function configureEnvironment() {
+  const base = new URL("./", document.baseURI).href;
+  env.allowRemoteModels = false;
+  env.allowLocalModels = true;
+  // Keep this relative: Transformers.js treats non-URL localModelPath entries as
+  // locally readable files (needed for tokenizer metadata probing on static hosts).
+  env.localModelPath = "models/";
+  env.useBrowserCache = true;
+  env.logLevel = "warning";
+  const wasm = env.backends?.onnx?.wasm;
+  if (wasm) {
+    wasm.wasmPaths = {
+      mjs: `${base}ort/ort-wasm-simd-threaded.asyncify.mjs`,
+      wasm: `${base}ort/ort-wasm-simd-threaded.asyncify.wasm`,
+    };
+    // GitHub Pages cannot set COOP/COEP, so keep WASM single-threaded.
+    wasm.numThreads = 1;
+    wasm.proxy = false;
+  }
+}
+
+async function detectRuntime(forceDevice) {
+  if (forceDevice !== "wasm" && "gpu" in navigator) {
+    let adapter = null;
+    try {
+      adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    } catch (err) {
+      console.warn("[runtime] WebGPU adapter probe failed:", err);
+      if (forceDevice === "webgpu") throw err;
+    }
+    if (adapter) {
+      const fp16 = adapter.features?.has("shader-f16");
+      const info = adapter.info || {};
+      const vendor = String(info.vendor || "").toLowerCase();
+      const isIntelIntegrated = vendor.includes("intel");
+      if (fp16 && (forceDevice === "webgpu" || !isIntelIntegrated)) {
+        return { device: "webgpu", dtype: "fp16", label: "WebGPU · fp16", bytesHint: "约 49 MB" };
+      }
+      if (forceDevice === "webgpu") {
+        throw new Error(
+          fp16
+            ? "当前 GPU 未通过 WebGPU 检测。"
+            : "当前 GPU 不支持 WebGPU shader-f16，无法加载 fp16 模型。",
+        );
+      }
+    } else if (forceDevice === "webgpu") {
+      throw new Error("浏览器没有提供可用的 WebGPU 适配器。");
+    }
+  }
+  return {
+    device: "wasm",
+    dtype: "q8",
+    label: "WASM · q8 兼容模式",
+    bytesHint: "约 25 MB",
+  };
+}
+
+function friendlyError(err) {
+  const raw = err?.message || String(err);
+  if (/webgpu|adapter|device lost|shader/i.test(raw)) {
+    return `WebGPU 初始化失败：${raw}`;
+  }
+  return raw;
+}
+
+async function loadModel(forceDevice = null) {
+  if (state.loading) return;
+  state.loading = true;
+  state.ready = false;
+  state.busy = false;
+  state.stopRequested = false;
+  state.model = null;
+  state.tokenizer = null;
+  state.forcedDevice = forceDevice;
+  state.guardOn = els.guardToggle.checked;
+
+  configureEnvironment();
+  els.loadingPanel.classList.remove("hidden");
+  els.chatBody.classList.add("hidden");
+  setStatus("loading", "加载中");
+  els.statusDot.classList.add("is-loading");
+  els.runtimeValue.textContent = "检测中…";
+  els.input.disabled = true;
+  els.sendBtn.disabled = true;
+  els.clearBtn.disabled = true;
+
+  let runtime;
+  try {
+    runtime = await detectRuntime(forceDevice);
+  } catch (err) {
+    console.error("[load] runtime detection failed:", err);
+    state.loading = false;
+    state.ready = false;
+    setStatus("off", "加载失败");
+    els.statusDot.classList.remove("is-loading");
+    els.loadingTitle.textContent = "洞洞没被叫醒";
+    els.loadingDesc.textContent = "WebGPU 初始化失败，可以改用较慢的 WASM 兼容模式。";
+    els.loadingErrorText.textContent = friendlyError(err);
+    els.loadingError.classList.remove("hidden");
+    els.fallbackBtn.classList.remove("hidden");
+    return;
+  }
+  state.runtime = runtime;
+  resetProgressUI(runtime);
+  els.chatSub.textContent = runtime.label;
+  els.loadingDesc.textContent = `首次加载会下载${runtime.bytesHint}模型，之后浏览器会缓存。`;
+  els.progressDetail.textContent = `运行时：${runtime.label} · 加载分词器…`;
+  els.runtimeValue.textContent = runtime.label;
+
+  try {
+    state.tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, {
+      progress_callback: progressCallback,
+    });
+    els.progressDetail.textContent = `运行时：${runtime.label} · 创建 ONNX 会话…`;
+    state.model = await AutoModelForCausalLM.from_pretrained(MODEL_ID, {
+      dtype: runtime.dtype,
+      device: runtime.device,
+      progress_callback: progressCallback,
+      session_options: { logSeverityLevel: 3 },
+    });
+    state.ready = true;
+    state.loading = false;
+    onModelReady();
+  } catch (err) {
+    console.error("[load] failed:", err);
+    state.loading = false;
+    state.ready = false;
+    setStatus("off", "加载失败");
+    els.statusDot.classList.remove("is-loading");
+    els.loadingTitle.textContent = "洞洞没被叫醒";
+    els.loadingDesc.textContent =
+      runtime.device === "webgpu"
+        ? "WebGPU 会话建立失败。可以重试，或改用较慢的 WASM 兼容模式。"
+        : "模型加载失败，请检查网络后重试。";
+    els.loadingErrorText.textContent = friendlyError(err);
+    els.loadingError.classList.remove("hidden");
+    els.fallbackBtn.classList.toggle("hidden", runtime.device !== "webgpu");
+  }
+}
+
+function onModelReady() {
+  const runtime = state.runtime;
+  setStatus("on", "已连接");
+  els.statusDot.classList.remove("is-loading");
+  els.chatSub.textContent = runtime.label;
+  els.runtimeValue.textContent = runtime.label;
+  els.loadingPanel.classList.add("hidden");
+  els.chatBody.classList.remove("hidden");
+  els.input.disabled = false;
+  els.clearBtn.disabled = false;
+  els.switchRuntimeBtn.classList.remove("hidden");
+  els.switchRuntimeBtn.textContent =
+    runtime.device === "webgpu" ? "改用 WASM 模式（兼容）" : "尝试 WebGPU 模式";
+  els.input.focus({ preventScroll: true });
+  resetChat();
+  refreshGuardHint();
+}
+
+function resetChat() {
+  state.history = [];
+  state.lastInfo = null;
+  els.messages.innerHTML = "";
+  els.chips.classList.remove("hidden");
+  els.speedText.textContent = "—";
+  els.ctxText.textContent = `0 / ${MAX_CTX}`;
+  appendMessage({
+    role: "assistant",
+    text: "你好，我是洞洞，树洞里一个普通的同学。今天想聊点什么？",
+    badge: "19M 人设版",
+  });
+  updateSendButton();
+}
+
+function refreshGuardHint(note = "") {
+  if (note) {
+    els.guardHint.textContent = note;
+    return;
+  }
+  els.guardHint.textContent = state.guardOn === false ? "人设兜底已关闭" : "人设兜底已开启";
+}
+
+function scrollToBottom() {
+  els.messages.scrollTop = els.messages.scrollHeight;
+}
+
+function createMessage({ role, text, badge = "", pending = false, streaming = false, fallback = false }) {
+  const row = document.createElement("div");
+  row.className = `msg ${role}`;
+
+  if (role === "assistant") {
+    const avatar = document.createElement("span");
+    avatar.className = "msg-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = "洞";
+    row.appendChild(avatar);
+  }
+
+  const main = document.createElement("div");
+  main.className = "msg-main";
+
+  let meta = null;
+  if (role === "assistant" || role === "user") {
+    meta = document.createElement("div");
+    meta.className = "msg-meta";
+    const name = document.createElement("strong");
+    name.textContent = role === "assistant" ? "洞洞" : "你";
+    meta.appendChild(name);
+    if (badge) {
+      const badgeEl = document.createElement("span");
+      badgeEl.className = "msg-badge";
+      badgeEl.textContent = badge;
+      meta.appendChild(badgeEl);
+    }
+    main.appendChild(meta);
+  }
+
+  const bubble = document.createElement("div");
+  bubble.className = "msg-bubble";
+  if (fallback) bubble.classList.add("from-fallback");
+  if (streaming) bubble.classList.add("is-streaming");
+
+  if (pending) {
+    bubble.innerHTML = '<span class="typing" aria-label="正在生成"><i></i><i></i><i></i></span>';
+  } else {
+    bubble.textContent = text;
+  }
+
+  main.appendChild(bubble);
+  row.appendChild(main);
+  els.messages.appendChild(row);
+  scrollToBottom();
+  return { row, bubble, meta };
+}
+
+function appendMessage(opts) {
+  return createMessage(opts);
+}
+
+function updateSendButton() {
+  els.sendBtn.disabled = !state.ready || state.busy || !els.input.value.trim();
+}
+
+function setBusyUI(busy) {
+  state.busy = busy;
+  els.input.disabled = !state.ready || busy;
+  els.clearBtn.disabled = !state.ready || busy;
+  els.sendBtn.classList.toggle("hidden", busy);
+  els.stopBtn.classList.toggle("hidden", !busy || !state.ready);
+  els.stopBtn.disabled = false;
+  els.stopBtn.textContent = "停止";
+  if (!busy) {
+    updateSendButton();
+    els.input.focus({ preventScroll: true });
+  }
+}
+
+function autoResizeInput() {
+  els.input.style.height = "auto";
+  els.input.style.height = `${Math.min(els.input.scrollHeight, 132)}px`;
+}
+
+class StopOnFlag extends StoppingCriteria {
+  _call(inputIds) {
+    return inputIds.map(() => state.stopRequested);
+  }
+}
+
+async function sendMessage(rawText) {
+  const text = String(rawText ?? "").trim();
+  if (!text || !state.ready || state.busy) return;
+  els.input.value = "";
+  autoResizeInput();
+  els.chips.classList.add("hidden");
+  refreshGuardHint();
+
+  appendMessage({ role: "user", text });
+
+  const fallback = state.guardOn ? personaFallback(text, state.history) : null;
+  if (fallback) {
+    appendMessage({ role: "assistant", text: fallback, badge: "人设兜底", fallback: true });
+    state.history.push({ user: text, assistant: fallback });
+    els.speedText.textContent = "兜底回复";
+    refreshGuardHint("本次使用了人设兜底");
+    updateSendButton();
+    els.input.focus({ preventScroll: true });
+    return;
+  }
+
+  setBusyUI(true);
+  setStatus("on", "生成中");
+  els.speedText.textContent = "生成中…";
+
+  const assistant = appendMessage({
+    role: "assistant",
+    text: "",
+    badge: state.runtime?.label || "19M 模型",
+    pending: true,
+    streaming: false,
+  });
+
+  const prompt = buildChatPrompt(state.tokenizer, state.history, text, MAX_NEW);
+  const ctxInfo = prompt.info;
+  state.lastInfo = ctxInfo;
+  els.ctxText.textContent = `${ctxInfo.used} / ${MAX_CTX}`;
+
+  let streamed = "";
+  const streamer = new TextStreamer(state.tokenizer, {
+    skip_prompt: true,
+    skip_special_tokens: true,
+    callback_function: (chunk) => {
+      streamed += chunk;
+      assistant.bubble.classList.remove("is-streaming");
+      assistant.bubble.textContent = streamed;
+      assistant.bubble.classList.add("is-streaming");
+      scrollToBottom();
+    },
+  });
+
+  const temperature = Number(els.temp.value);
+  const inputIds = new Tensor(
+    "int64",
+    BigInt64Array.from(prompt.ids.map((x) => BigInt(x))),
+    [1, prompt.ids.length],
+  );
+  const attentionMask = new Tensor(
+    "int64",
+    new BigInt64Array(prompt.ids.length).fill(1n),
+    [1, prompt.ids.length],
+  );
+
+  const genOptions = {
+    inputs: inputIds,
+    attention_mask: attentionMask,
+    max_new_tokens: MAX_NEW,
+    do_sample: temperature > 0,
+    repetition_penalty: 1.1,
+    eos_token_id: 1,
+    pad_token_id: 0,
+    streamer,
+    stopping_criteria: new StopOnFlag(),
+  };
+  if (temperature > 0) {
+    genOptions.temperature = temperature;
+    genOptions.top_k = 50;
+    genOptions.top_p = 0.9;
+  }
+
+  const started = performance.now();
+  let finalText = "";
+  let generatedCount = 0;
+  let stopped = false;
+  try {
+    const output = await state.model.generate(genOptions);
+    const seq = output.tolist()[0];
+    const newIds = seq.slice(prompt.ids.length);
+    generatedCount = newIds.length;
+    finalText = state.tokenizer.decode(newIds, { skip_special_tokens: true }).trim();
+    if (!finalText) finalText = streamed.trim() || "（模型没有生成内容）";
+    stopped = state.stopRequested;
+  } catch (err) {
+    console.error("[generate] failed:", err);
+    assistant.row.classList.add("error");
+    assistant.bubble.classList.remove("is-streaming");
+    assistant.bubble.textContent = `生成出错：${friendlyError(err)}`;
+    if (assistant.meta) {
+      const b = assistant.meta.querySelector(".msg-badge");
+      if (b) b.textContent = "出错";
+    }
+    setStatus("on", "已连接");
+    setBusyUI(false);
+    refreshGuardHint();
+    return;
+  }
+
+  const elapsed = Math.max(0.001, (performance.now() - started) / 1000);
+  assistant.bubble.classList.remove("is-streaming");
+  assistant.bubble.textContent = finalText;
+  if (assistant.meta) {
+    const b = assistant.meta.querySelector(".msg-badge");
+    if (b) b.textContent = stopped ? "已手动停止" : state.runtime?.label || "19M 模型";
+  }
+  const speed = generatedCount / elapsed;
+  els.speedText.textContent = generatedCount > 0 ? `${speed.toFixed(1)} tok/s` : "—";
+  setStatus("on", stopped ? "已停止" : "已连接");
+  state.history.push({ user: text, assistant: finalText });
+  state.stopRequested = false;
+  refreshGuardHint();
+  setBusyUI(false);
+}
+
+// ---------- events ----------
+
+els.input.addEventListener("input", () => {
+  autoResizeInput();
+  updateSendButton();
+});
+
+els.input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    if (!els.sendBtn.disabled) sendMessage(els.input.value);
+  }
+});
+
+els.sendBtn.addEventListener("click", () => sendMessage(els.input.value));
+
+els.stopBtn.addEventListener("click", () => {
+  if (!state.busy) return;
+  state.stopRequested = true;
+  els.stopBtn.disabled = true;
+  els.stopBtn.textContent = "正在停止…";
+  setStatus("on", "停止中");
+});
+
+els.temp.addEventListener("input", () => {
+  els.tempVal.textContent = Number(els.temp.value).toFixed(2);
+});
+
+els.clearBtn.addEventListener("click", () => {
+  if (state.busy || !state.ready) return;
+  resetChat();
+  refreshGuardHint();
+});
+
+els.guardToggle.addEventListener("change", () => {
+  state.guardOn = els.guardToggle.checked;
+  refreshGuardHint();
+});
+
+els.chips.addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip || !state.ready || state.busy) return;
+  const text = chip.dataset.prompt || "";
+  if (text) sendMessage(text);
+});
+
+els.retryBtn.addEventListener("click", () => loadModel(state.forcedDevice));
+els.fallbackBtn.addEventListener("click", () => loadModel("wasm"));
+els.switchRuntimeBtn.addEventListener("click", () => {
+  const next = state.runtime?.device === "webgpu" ? "wasm" : "webgpu";
+  const url = new URL(location.href);
+  url.searchParams.set("device", next);
+  location.href = url.toString();
+});
+
+els.tempVal.textContent = Number(els.temp.value).toFixed(2);
+autoResizeInput();
+loadModel(state.forcedDevice);

@@ -1,0 +1,13 @@
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  base: "./",
+  build: {
+    target: "esnext",
+    chunkSizeWarningLimit: 6000,
+    sourcemap: false,
+  },
+  optimizeDeps: {
+    esbuildOptions: { target: "esnext" },
+  },
+});

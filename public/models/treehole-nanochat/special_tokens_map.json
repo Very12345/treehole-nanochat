@@ -1,0 +1,11 @@
+{
+ "bos_token": "<|eos|>",
+ "eos_token": "<|eos|>",
+ "pad_token": "<|pad|>",
+ "unk_token": "<|unk|>",
+ "additional_special_tokens": [
+  "<|user|>",
+  "<|assistant|>",
+  "<|system|>"
+ ]
+}

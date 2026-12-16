@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3efe4" />
+    <meta name="description" content="洞洞 · 树洞 NanoChat 19M 人设版。纯浏览器本地推理，WebGPU 加速，静态站点发布在 GitHub Pages。" />
+    <meta property="og:title" content="洞洞 · 树洞 NanoChat 19M" />
+    <meta property="og:description" content="一个 1870 万参数的树洞风格小模型，在浏览器里直接跑。WebGPU 优先，WASM 回退。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23214e3a'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23f3efe4' font-family='serif'%3E%E6%B4%9E%3C/text%3E%3C/svg%3E" />
+    <title>洞洞 · 树洞 NanoChat 19M</title>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="./" aria-label="洞洞 · 树洞 NanoChat">
+          <span class="brand-mark" aria-hidden="true">洞</span>
+          <span class="brand-copy">
+            <strong>洞洞</strong>
+            <small>树洞 NanoChat · 19M</small>
+          </span>
+        </a>
+        <nav class="header-nav" aria-label="外链">
+          <span class="header-note">纯浏览器本地推理</span>
+          <a class="gh-link" href="https://github.com/Very12345/treehole-nanochat" target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+            GitHub
+          </a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero">
+          <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>PERSONA v8</span></p>
+          <h1>在浏览器里，<br /><em>和洞洞</em>聊两句。</h1>
+          <p class="lede">一个只有 1870 万参数的树洞风格小模型。权重、分词器、推理全部通过静态文件加载，<strong>不会上传你的对话</strong>。它不聪明，偶尔跑题、复读、记混，但会尽量像朋友一样接你的话。</p>
+          <div class="hero-tags" aria-label="特性">
+            <span>WebGPU / WASM 自适应</span>
+            <span>Transformers.js</span>
+            <span>纯静态 · 无需后端</span>
+          </div>
+        </section>
+
+        <div class="workspace">
+          <section class="chat-card" aria-label="对话框">
+            <div class="chat-head">
+              <div class="chat-identity">
+                <span class="avatar" aria-hidden="true">洞</span>
+                <div>
+                  <strong>洞洞</strong>
+                  <span id="chatSub">树洞里一个普通同学</span>
+                </div>
+              </div>
+              <div class="chat-status" title="模型运行状态">
+                <span id="statusDot" class="status-dot is-off"></span>
+                <span id="statusText">准备中</span>
+              </div>
+            </div>
+
+            <div id="loadingPanel" class="loading-panel">
+              <div class="loading-orb" aria-hidden="true"><span>洞</span></div>
+              <h2 id="loadingTitle">正在叫醒洞洞…</h2>
+              <p id="loadingDesc" class="loading-desc">首次加载会下载模型（WebGPU 约 49 MB / WASM 约 25 MB），之后浏览器会缓存。</p>
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+                <div id="progressBar" class="progress-fill"></div>
+              </div>
+              <div class="progress-meta">
+                <span id="progressText">0%</span>
+                <span id="progressDetail">连接本地资源…</span>
+              </div>
+              <div id="loadingError" class="error-box hidden" role="alert">
+                <p id="loadingErrorText"></p>
+                <div class="error-actions">
+                  <button id="retryBtn" class="btn btn-primary" type="button">重试</button>
+                  <button id="fallbackBtn" class="btn btn-ghost" type="button">改用 WASM 模式</button>
+                </div>
+              </div>
+              <p class="loading-footnote">没有键盘、没有服务器。模型下载完成后由你的浏览器推理。</p>
+            </div>
+
+            <div id="chatBody" class="chat-body hidden">
+              <div id="messages" class="messages" aria-live="polite" aria-label="对话记录"></div>
+              <div id="chips" class="chips" aria-label="快捷提问">
+                <button class="chip" type="button" data-prompt="你是谁？">先认识一下</button>
+                <button class="chip" type="button" data-prompt="今天心情有点不好，能安慰我一下吗？">今天有点丧</button>
+                <button class="chip" type="button" data-prompt="推荐一首适合晚上听的歌">安利一首歌</button>
+                <button class="chip" type="button" data-prompt="期末考试压力好大，怎么办？">期末周焦虑</button>
+                <button class="chip" type="button" data-prompt="你最喜欢什么季节？">你喜欢什么</button>
+              </div>
+              <div class="composer-area">
+                <div class="composer">
+                  <textarea id="input" rows="1" placeholder="跟洞洞说点什么…（Enter 发送，Shift+Enter 换行）" aria-label="输入消息"></textarea>
+                  <button id="sendBtn" class="send-btn" type="button" aria-label="发送" title="发送" disabled>
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
+                  </button>
+                  <button id="stopBtn" class="stop-btn hidden" type="button">停止</button>
+                </div>
+                <div class="composer-meta">
+                  <div class="temp-control">
+                    <label for="temp">温度</label>
+                    <input id="temp" type="range" min="0" max="1.5" step="0.05" value="0.85" />
+                    <output id="tempVal" for="temp">0.85</output>
+                  </div>
+                  <div class="composer-actions">
+                    <span id="guardHint" class="guard-hint">人设兜底已开启</span>
+                    <button id="clearBtn" class="text-btn" type="button">清空对话</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <aside class="sidebar">
+            <section class="side-card persona-card">
+              <p class="card-label">PERSONA / 洞洞</p>
+              <h2>一个普通的树洞同学</h2>
+              <blockquote>“我叫洞洞，树洞里一个普通同学。不知道的事就直说，不装专家。”</blockquote>
+              <ul class="trait-list">
+                <li><span>说话</span>简短、真诚，带一点冷幽默</li>
+                <li><span>喜欢</span>靠窗、雨天、橘猫、老歌、番茄炒蛋</li>
+                <li><span>口味</span>咸豆腐脑、奶茶三分糖少冰；香菜劝退</li>
+                <li><span>原则</span>不编造、不装懂，不承诺做不到的事</li>
+              </ul>
+            </section>
+
+            <section class="side-card model-card">
+              <p class="card-label">MODEL / 运行状态</p>
+              <dl class="model-stats">
+                <div><dt>参数量</dt><dd>18.7M</dd></div>
+                <div><dt>上下文</dt><dd>512 tokens</dd></div>
+                <div><dt>结构</dt><dd>Llama 20L · GQA</dd></div>
+                <div><dt>运行时</dt><dd id="runtimeValue">检测中…</dd></div>
+              </dl>
+              <div class="live-metrics">
+                <div><span class="live-label">速度</span><strong id="speedText">—</strong></div>
+                <div><span class="live-label">上下文</span><strong id="ctxText">0 / 512</strong></div>
+              </div>
+              <button id="switchRuntimeBtn" class="text-btn runtime-switch hidden" type="button">切换运行模式</button>
+            </section>
+
+            <section class="side-card note-card">
+              <p class="card-label">NOTE / 使用说明</p>
+              <h2>慢慢聊，别全信</h2>
+              <p>这是 19M 研究原型：会跑题、复读、记混，也可能答得离谱。适合玩玩和测试，不适合当可靠助手。</p>
+              <p>建议用桌面版 Chrome / Edge。不支持 WebGPU 时会用 WASM 兼容模式，加载更慢、生成也更慢。</p>
+              <label class="switch-row" for="guardToggle">
+                <span>
+                  <strong>短身份问题人设兜底</strong>
+                  <small>只对“你是谁”这类短问法返回固定人设句；关闭后全部由模型生成。</small>
+                </span>
+                <input id="guardToggle" type="checkbox" checked />
+                <span class="switch-ui" aria-hidden="true"></span>
+              </label>
+            </section>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <span>洞洞 · 树洞 NanoChat 19M 人设版</span>
+        <span class="footer-sep">·</span>
+        <span>Transformers.js + ONNX Runtime Web</span>
+        <span class="footer-sep">·</span>
+        <a href="https://github.com/Very12345/treehole-nanochat" target="_blank" rel="noreferrer">源码 / 数据 / 说明</a>
+      </footer>
+    </div>
+    <noscript>这个页面需要启用 JavaScript 才能在浏览器里运行本地模型。</noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
