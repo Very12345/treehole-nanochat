@@ -59,7 +59,7 @@ const state = {
     const d = new URLSearchParams(location.search).get("device");
     return d === "wasm" || d === "webgpu" ? d : null;
   })(),
-  guardOn: true,
+  guardOn: false,
 };
 
 const progressFiles = new Map();
