@@ -308,11 +308,8 @@ function resetChat() {
   els.chips.classList.remove("hidden");
   els.speedText.textContent = "—";
   els.ctxText.textContent = `0 / ${MAX_CTX}`;
-  appendMessage({
-    role: "assistant",
-    text: "你好，我是洞洞，树洞里一个普通的同学。今天想聊点什么？",
-    badge: "19M 人设版",
-  });
+  // Keep the chat transcript empty: the greeting is intentionally not inserted
+  // as an assistant message, so it never looks like part of the model context.
   updateSendButton();
 }
 
