@@ -15,10 +15,7 @@ import {
   normalizeArithmeticPrompt,
 } from "./persona.js";
 
-// Versioned model directory: browser Cache API entries are keyed by URL, so
-// changing weights under the same "treehole-nanochat" path would keep serving
-// the old v8 weights to returning visitors.
-const MODEL_ID = "treehole-nanochat-arith1";
+const MODEL_ID = "treehole-nanochat";
 const MAX_NEW = DEFAULT_MAX_NEW;
 
 const $ = (id) => document.getElementById(id);

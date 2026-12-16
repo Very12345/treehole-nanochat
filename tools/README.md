@@ -1,6 +1,6 @@
 # Model conversion notes
 
-The browser files in `public/models/treehole-nanochat-arith1/` were produced from the
+The browser files in `public/models/treehole-nanochat/` were produced from the
 custom 18.7M PyTorch arithmetic checkpoint (`arith_v1/checkpoints/arith_single_full.pt`,
 persona v8 + 340-step arithmetic SFT v1) with this pipeline:
 
@@ -32,7 +32,7 @@ persona v8 + 340-step arithmetic SFT v1) with this pipeline:
                     weight_type=QuantType.QInt8)
    # then put new_model_arith/{config.json,generation_config.json,tokenizer*.json,
    # special_tokens_map.json,onnx/model_fp16.onnx,onnx/model_quantized.onnx} into
-   # public/models/treehole-nanochat-arith1/
+   # public/models/treehole-nanochat/
    ```
 
    resulting in `onnx/model_quantized.onnx` (for the WASM fallback).

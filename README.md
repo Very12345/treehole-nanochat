@@ -64,10 +64,10 @@ https://very12345.github.io/treehole-nanochat/
   5. 用 Transformers.js v4.3.2 在 Node 中验证新 ONNX q8：236/236 一位数事实全对，人设样例正常。
 - 转换脚本：`tools/prepare_hf_model.py --ckpt ../arith_v1/checkpoints/arith_single_full.pt --out hf_model_arith`；fp16/fp32 导出与 q8 量化步骤见 [tools/README.md](./tools/README.md)。
 
-模型文件（目录带版本后缀 `-arith1`，避免浏览器继续命中旧权重的 Cache API 缓存）：
+模型文件：
 
 ```
-public/models/treehole-nanochat-arith1/
+public/models/treehole-nanochat/
 ├── config.json
 ├── generation_config.json
 ├── tokenizer.json
