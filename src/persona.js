@@ -72,33 +72,6 @@ export function personaFallback(text, history = []) {
 }
 
 /**
- * Normalize a simple one-digit arithmetic prompt to the exact spaced form
- * used by arithmetic SFT v1. Returns null for anything outside the trained
- * scope (two-digit numbers, negative subtraction, etc.).
- */
-export function normalizeArithmeticPrompt(text) {
-  const s = String(text ?? "").trim();
-  const m = s.match(
-    /^(?:请)?(?:帮我)?(?:计算|算一下|算算)?[\s:：]*([0-9])\s*([+\-×xX*])\s*([0-9])\s*(?:(?:等于多少|等于几|是多少|多少|等于|=)\s*[?？。!！]*)?$/u,
-  );
-  if (!m) return null;
-  const a = Number(m[1]);
-  const b = Number(m[3]);
-  let op = m[2];
-  if (op === "*" || op === "x" || op === "X") op = "×";
-  if (op === "+") {
-    // arithmetic SFT v1 covers 0..9 + 0..9
-  } else if (op === "-") {
-    if (a < b) return null; // training data only contains non-negative subtraction
-  } else if (op === "×") {
-    if (a < 1 || b < 1) return null; // training data covers 1..9 x 1..9
-  } else {
-    return null;
-  }
-  return `${a} ${op} ${b} = ?`;
-}
-
-/**
  * Build the same token sequence used by the Python inference code:
  *   [SYSTEM]你是洞洞。[EOS] + history turns ([USER]u[EOS][ASSISTANT]a[EOS]) + [USER]q[EOS][ASSISTANT]
  * Reserves maxNewTokens from the 512 window; drops oldest complete history turns.

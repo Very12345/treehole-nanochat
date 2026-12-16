@@ -7,13 +7,7 @@ import {
   StoppingCriteria,
 } from "@huggingface/transformers";
 import "./style.css";
-import {
-  MAX_CTX,
-  DEFAULT_MAX_NEW,
-  buildChatPrompt,
-  personaFallback,
-  normalizeArithmeticPrompt,
-} from "./persona.js";
+import { MAX_CTX, DEFAULT_MAX_NEW, buildChatPrompt, personaFallback } from "./persona.js";
 
 const MODEL_ID = "treehole-nanochat";
 const MAX_NEW = DEFAULT_MAX_NEW;
@@ -446,11 +440,7 @@ async function sendMessage(rawText) {
     streaming: false,
   });
 
-  // The arithmetic SFT model was trained on spaced one-digit prompts such as
-  // "7 + 8 = ?". Normalize the user's raw arithmetic input for the model only;
-  // the displayed user bubble keeps the original text.
-  const modelPrompt = normalizeArithmeticPrompt(text) ?? text;
-  const prompt = buildChatPrompt(state.tokenizer, state.history, modelPrompt, MAX_NEW);
+  const prompt = buildChatPrompt(state.tokenizer, state.history, text, MAX_NEW);
   const ctxInfo = prompt.info;
   state.lastInfo = ctxInfo;
   els.ctxText.textContent = `${ctxInfo.used} / ${MAX_CTX}`;
@@ -534,7 +524,7 @@ async function sendMessage(rawText) {
   const speed = generatedCount / elapsed;
   els.speedText.textContent = generatedCount > 0 ? `${speed.toFixed(1)} tok/s` : "—";
   setStatus("on", stopped ? "已停止" : "已连接");
-  state.history.push({ user: modelPrompt, assistant: finalText });
+  state.history.push({ user: text, assistant: finalText });
   state.stopRequested = false;
   refreshGuardHint();
   setBusyUI(false);

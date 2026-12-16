@@ -7,10 +7,3 @@ bsk_sync.json
 tools/test_local.mjs
 tools/test_generate_options.mjs
 tools/test_quantized.mjs
-hf_model_arith/
-onnx_arith_fp32/
-onnx_arith_fp16/
-new_model_arith/
-new_models_test/
-tools/test_new_arith.mjs
-tools/test_new_arith_all.mjs

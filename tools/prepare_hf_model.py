@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Convert the custom NanoChat checkpoint to a standard HF LlamaForCausalLM directory."""
-import os, sys, json, shutil, torch, argparse
+import os, sys, json, shutil, torch
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.dirname(HERE)
 ROOT = os.path.dirname(WEB)
@@ -9,8 +9,8 @@ from model import load_checkpoint
 from generate import load_tokenizer
 from transformers import LlamaConfig, LlamaForCausalLM
 
-DEFAULT_CKPT = os.path.join(ROOT, "arith_v1", "checkpoints", "arith_single_full.pt")
-DEFAULT_OUT = os.path.join(WEB, "hf_model")
+CKPT = os.path.join(ROOT, "release_v2", "checkpoints", "sft.pt")
+OUT = os.path.join(WEB, "hf_model")
 SYS = "你是洞洞。"
 
 def permute_qk(w, n_heads, head_dim):
@@ -19,13 +19,7 @@ def permute_qk(w, n_heads, head_dim):
     return w.view(n_heads, head_dim, -1)[:, idx, :].reshape(n_heads * head_dim, -1).contiguous()
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default=DEFAULT_CKPT)
-    ap.add_argument("--out", default=DEFAULT_OUT)
-    args = ap.parse_args()
-    CKPT = os.path.abspath(args.ckpt); OUT = os.path.abspath(args.out)
     m, ck = load_checkpoint(CKPT, map_location="cpu"); m.eval(); cfg = m.cfg
-    print("[convert] source ckpt:", CKPT, "step", ck.get("step"))
     conf = LlamaConfig(
         vocab_size=cfg.vocab_size, hidden_size=cfg.d_model, intermediate_size=cfg.d_ff,
         num_hidden_layers=cfg.n_layers, num_attention_heads=cfg.n_heads, num_key_value_heads=cfg.n_kv_heads,
@@ -61,16 +55,8 @@ def main():
     with torch.no_grad():
         a = m(x); b = hf(x).logits
     diff = float((a - b).abs().max())
-    print("[convert] persona prompt seq_len", len(ids), "max_abs_logit_diff", diff)
+    print("[convert] seq_len", len(ids), "max_abs_logit_diff", diff)
     assert diff < 1e-3, diff
-    # also check an arithmetic prompt used by the new SFT model
-    ids_arith = [4] + tok.encode(SYS, add_special_tokens=False).ids + [1, 2] + tok.encode("7 + 8 = ?", add_special_tokens=False).ids + [1, 3]
-    xa = torch.tensor([ids_arith])
-    with torch.no_grad():
-        aa = m(xa); bb = hf(xa).logits
-    diff_arith = float((aa - bb).abs().max())
-    print("[convert] arith prompt seq_len", len(ids_arith), "max_abs_logit_diff", diff_arith)
-    assert diff_arith < 1e-3, diff_arith
     os.makedirs(OUT, exist_ok=True)
     hf.save_pretrained(OUT, safe_serialization=True)
     # tokenizer files

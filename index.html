@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3efe4" />
-    <meta name="description" content="洞洞 · 树洞 NanoChat 19M 算术版：会一位数加减乘的树洞小模型。纯浏览器本地推理，WebGPU / WASM 自适应，静态站点发布在 GitHub Pages。" />
+    <meta name="description" content="洞洞 · 树洞 NanoChat 19M 人设版。纯浏览器本地推理，WebGPU 加速，静态站点发布在 GitHub Pages。" />
     <meta property="og:title" content="洞洞 · 树洞 NanoChat 19M" />
-    <meta property="og:description" content="一个 1870 万参数的树洞风格小模型，会一位数加减乘，在浏览器里直接跑。WebGPU / WASM 自适应。" />
+    <meta property="og:description" content="一个 1870 万参数的树洞风格小模型，在浏览器里直接跑。WebGPU 优先，WASM 回退。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23214e3a'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23f3efe4' font-family='serif'%3E%E6%B4%9E%3C/text%3E%3C/svg%3E" />
     <title>洞洞 · 树洞 NanoChat 19M</title>
   </head>
@@ -31,13 +31,12 @@
 
       <main>
         <section class="hero">
-          <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>PERSONA v8 · ARITH 1</span></p>
+          <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>PERSONA v8</span></p>
           <h1>在浏览器里，<br /><em>和洞洞</em>聊两句。</h1>
-          <p class="lede">一个只有 1870 万参数的树洞风格小模型，现在还记住了一位数的加减乘表（比如问它 <strong>7 + 8 = ?</strong>）。权重、分词器、推理全部通过静态文件加载，<strong>不会上传你的对话</strong>。它不聪明，偶尔跑题、复读、记混，但会尽量像朋友一样接你的话。</p>
+          <p class="lede">一个只有 1870 万参数的树洞风格小模型。权重、分词器、推理全部通过静态文件加载，<strong>不会上传你的对话</strong>。它不聪明，偶尔跑题、复读、记混，但会尽量像朋友一样接你的话。</p>
           <div class="hero-tags" aria-label="特性">
             <span>WebGPU / WASM 自适应</span>
             <span>Transformers.js</span>
-            <span>会一位数加减乘</span>
             <span>纯静态 · 无需后端</span>
           </div>
         </section>
@@ -82,7 +81,6 @@
             <div id="chatBody" class="chat-body hidden">
               <div id="messages" class="messages" aria-live="polite" aria-label="对话记录"></div>
               <div id="chips" class="chips" aria-label="快捷提问">
-                <button class="chip" type="button" data-prompt="7 + 8 = ?">考考算术</button>
                 <button class="chip" type="button" data-prompt="你是谁？">先认识一下</button>
                 <button class="chip" type="button" data-prompt="今天心情有点不好，能安慰我一下吗？">今天有点丧</button>
                 <button class="chip" type="button" data-prompt="推荐一首适合晚上听的歌">安利一首歌</button>
@@ -131,7 +129,6 @@
                 <div><dt>参数量</dt><dd>18.7M</dd></div>
                 <div><dt>上下文</dt><dd>512 tokens</dd></div>
                 <div><dt>结构</dt><dd>Llama 20L · GQA</dd></div>
-                <div><dt>算术</dt><dd>一位数 ± ×</dd></div>
                 <div><dt>运行时</dt><dd id="runtimeValue">检测中…</dd></div>
               </dl>
               <div class="live-metrics">
@@ -144,8 +141,7 @@
             <section class="side-card note-card">
               <p class="card-label">NOTE / 使用说明</p>
               <h2>慢慢聊，别全信</h2>
-              <p>这是 19M 研究原型：会跑题、复读、记混，也可能答得离谱。算术只会训练过的 236 个一位数事实（如 7 + 8 = ?）；两位数、没教过的题不会算。</p>
-              <p>直接输入 7+8=? 这类一位数算式时，页面会先规范成带空格格式再发给模型；它不是通用计算器。</p>
+              <p>这是 19M 研究原型：会跑题、复读、记混，也可能答得离谱。适合玩玩和测试，不适合当可靠助手。</p>
               <p>建议用桌面版 Chrome / Edge。不支持 WebGPU 时会用 WASM 兼容模式，加载更慢、生成也更慢。</p>
               <label class="switch-row" for="guardToggle">
                 <span>
@@ -161,7 +157,7 @@
       </main>
 
       <footer class="site-footer">
-        <span>洞洞 · 树洞 NanoChat 19M 算术版</span>
+        <span>洞洞 · 树洞 NanoChat 19M 人设版</span>
         <span class="footer-sep">·</span>
         <span>Transformers.js + ONNX Runtime Web</span>
         <span class="footer-sep">·</span>
