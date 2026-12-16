@@ -5,8 +5,8 @@
 **在线体验（GitHub Pages，纯静态）：**  
 https://very12345.github.io/treehole-nanochat/
 
-- 默认：人设模型 v8
-- 原始基座：<https://very12345.github.io/treehole-nanochat/?model=base>（或用对话框右上角下拉框切换）
+- 默认：原始基座 pretrain
+- 人设可选：<https://very12345.github.io/treehole-nanochat/?model=persona>（或用对话框右上角下拉框切换）
 
 > 研究原型，不是可靠助手。19M 的小模型会跑题、复读、记混、答得离谱；原始基座更会胡乱续写。请不要把它当作事实来源、医疗/心理/法律建议或真实的人。所有推理都在你的浏览器里完成，不上传对话。
 
@@ -14,7 +14,7 @@ https://very12345.github.io/treehole-nanochat/
 
 ## 两个模型
 
-| 项目 | 人设模型 v8（默认） | 原始基座 pretrain |
+| 项目 | 人设模型 v8（可选） | 原始基座 pretrain（默认） |
 |---|---|---|
 | 静态目录 | `public/models/treehole-nanochat-v8/` | `public/models/treehole-nanochat-base/` |
 | 来源 checkpoint | `release_v2/checkpoints/sft.pt`（step 177，val loss 4.4977） | `release_v1/checkpoints/pretrain.pt`（step 9206，val loss 4.8610） |
@@ -22,7 +22,7 @@ https://very12345.github.io/treehole-nanochat/
 | 输入格式 | `[SYSTEM]你是洞洞。[EOS]` + `[USER]… [ASSISTANT]…` 对话模板；保留多轮历史（512 token 预算） | 用户文本直接作为原始文档前缀续写；不加 SYSTEM/USER/ASSISTANT，不用多轮历史 |
 | 输出 | 简短、洞洞口吻的聊天回复；仍会跑题、记混 | 原始预训练续写，常常直接 EOS；页面强制 `min_new_tokens=12` 以显示一段续写，可能复读、乱码或突然转向 |
 | 人设兜底 | 可选（**默认关闭**）；只对短身份问题生效 | 不提供（下拉选择原始基座时隐藏该开关） |
-| 选择方式 | 下拉框选“人设模型 v8”，或 URL 不带 `model` / `?model=persona` | 下拉框选“原始基座 pretrain”，或 `?model=base` |
+| 选择方式 | 下拉框选“人设模型 v8”，或 `?model=persona` | 下拉框选“原始基座 pretrain”，或 URL 不带 `model` / `?model=base` |
 
 切换模型会重新加载页面与对应权重（保留 `device` 查询参数）；每个模型首次加载需下载约 25 MB（WASM q8）或 49 MB（WebGPU fp16），之后浏览器按目录 URL 缓存。
 
@@ -118,7 +118,7 @@ npm run preview
 - **人设模型 v8**：19M 参数 + 约 2 千条 SFT 对话；人格只能做到“短回复里有点样子”，对没见过的问法仍可能答非所问、复读或胡言乱语；多轮记忆很弱。
 - **原始基座 pretrain**：没有对话对齐，也没有指令遵循；输入只是续写前缀，输出常常以 EOS 结束或跳转到无关树洞文本。页面强制至少生成 12 tokens 只为让回复不为空，不代表质量。它只是用于观察预训练基座的状态。
 - 两个模型都只有 19M 参数；原始基座的输出不代表“洞洞”人设。
-- 人设兜底**默认关闭**；开启后也只覆盖很短、很直接的身份/能力问题，长问法或追问仍由模型回答，可能露馅。
+- 人设兜底**默认关闭**；开启后也只覆盖很短、很直接的身份/能力问题，长问法或追问仍由模型回答，可能露馅；该开关仅在切换到人设模型 v8 后显示。
 - 单次生成最多 80 tokens；触顶会出现“继续生成 →”按钮按需续写（可重复点击，每次仍最多 80 tokens）。人设模型上下文满 512 时会丢弃最早整轮历史。
 - 首次加载单个模型需下载 25–49 MB 权重 + 约 1.3 MB 分词器；之后依赖浏览器缓存。GitHub Pages 无 COOP/COEP，因此 WASM 使用单线程；没有离线 Service Worker。
 - 仅作技术演示/研究用途；请勿将其输出用于医疗、法律、财务或其他高风险决策。

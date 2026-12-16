@@ -27,7 +27,8 @@ const MODELS = {
   },
 };
 const query = new URLSearchParams(location.search);
-const initialModelKey = query.get("model") === "base" ? "base" : "persona";
+// Default to the original pretrain base; the persona model is opt-in via ?model=persona or the selector.
+const initialModelKey = query.get("model") === "persona" ? "persona" : "base";
 const MODEL = MODELS[initialModelKey];
 const MODEL_ID = MODEL.id;
 const MAX_NEW = DEFAULT_MAX_NEW;

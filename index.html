@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3efe4" />
-    <meta name="description" content="洞洞 · 树洞 NanoChat 19M 双模型演示：网页可选人设模型 v8 或原始预训练基座。纯浏览器本地推理，WebGPU / WASM 自适应。" />
+    <meta name="description" content="洞洞 · 树洞 NanoChat 19M 双模型演示：默认原始预训练基座，网页可切换到人设模型 v8。纯浏览器本地推理，WebGPU / WASM 自适应。" />
     <meta property="og:title" content="洞洞 · 树洞 NanoChat 19M" />
-    <meta property="og:description" content="一个 1870 万参数的树洞风格小模型：人设模型 v8 与原始预训练基座可选，在浏览器里直接跑。" />
+    <meta property="og:description" content="一个 1870 万参数的树洞风格小模型：默认原始预训练基座，可切换到人设模型 v8，在浏览器里直接跑。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23214e3a'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23f3efe4' font-family='serif'%3E%E6%B4%9E%3C/text%3E%3C/svg%3E" />
     <title>洞洞 · 树洞 NanoChat 19M</title>
   </head>
@@ -33,9 +33,9 @@
         <section class="hero">
           <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>PERSONA v8 / BASE</span></p>
           <h1>在浏览器里，<br /><em>和洞洞</em>聊两句。</h1>
-          <p class="lede">一个只有 1870 万参数的树洞风格小模型。网页里可以切换<strong>人设模型 v8</strong>或<strong>原始预训练基座</strong>：人设版会尽量像朋友一样接话，基座版只做原始续写。权重、分词器、推理全部通过静态文件加载，<strong>不会上传你的对话</strong>。</p>
+          <p class="lede">一个只有 1870 万参数的树洞风格小模型。默认是<strong>原始预训练基座</strong>（只做原始续写）；想让它像朋友一样接话，可以切换到<strong>人设模型 v8</strong>。权重、分词器、推理全部通过静态文件加载，<strong>不会上传你的对话</strong>。</p>
           <div class="hero-tags" aria-label="特性">
-            <span>人设 v8 / 原始基座可选</span>
+            <span>默认原始基座 · 人设可选</span>
             <span>WebGPU / WASM 自适应</span>
             <span>Transformers.js</span>
             <span>纯静态 · 无需后端</span>
@@ -54,8 +54,8 @@
               </div>
               <div class="chat-head-right">
                 <select id="modelSelect" class="model-select" aria-label="选择模型" title="切换模型（页面会重新加载）">
+                  <option value="base" selected>原始基座 pretrain</option>
                   <option value="persona">人设模型 v8</option>
-                  <option value="base">原始基座 pretrain</option>
                 </select>
                 <div class="chat-status" title="模型运行状态">
                   <span id="statusDot" class="status-dot is-off"></span>
@@ -133,7 +133,7 @@
             <section class="side-card model-card">
               <p class="card-label">MODEL / 运行状态</p>
               <dl class="model-stats">
-                <div><dt>模型</dt><dd id="modelValue">人设模型 v8</dd></div>
+                <div><dt>模型</dt><dd id="modelValue">原始基座 pretrain</dd></div>
                 <div><dt>参数量</dt><dd>18.7M</dd></div>
                 <div><dt>上下文</dt><dd>512 tokens</dd></div>
                 <div><dt>结构</dt><dd>Llama 20L · GQA</dd></div>
@@ -150,8 +150,8 @@
               <p class="card-label">NOTE / 使用说明</p>
               <h2>慢慢聊，别全信</h2>
               <p>这是 19M 研究原型：会跑题、复读、记混，也可能答得离谱。适合玩玩和测试，不适合当可靠助手。</p>
-              <p><strong>人设模型 v8</strong>：使用对话模板，带“洞洞”人设与多轮历史。此前的算术 SFT 版因过拟合已撤回。</p>
-              <p><strong>原始基座 pretrain</strong>：只做过预训练、未做对话 SFT；输入会被当作树洞文本直接续写，不认识聊天模板，也不使用多轮历史，输出会更混乱，仅用于观察预训练状态。</p>
+              <p><strong>默认：原始基座 pretrain</strong>：只做过预训练、未做对话 SFT；输入会被当作树洞文本直接续写，不认识聊天模板，也不使用多轮历史，输出会更混乱，仅用于观察预训练状态。</p>
+              <p><strong>可选：人设模型 v8</strong>：使用对话模板，带“洞洞”人设与多轮历史。此前的算术 SFT 版因过拟合已撤回。</p>
               <p>建议用桌面版 Chrome / Edge。不支持 WebGPU 时会用 WASM 兼容模式，加载更慢、生成也更慢。</p>
               <label class="switch-row" for="guardToggle">
                 <span>
@@ -167,7 +167,7 @@
       </main>
 
       <footer class="site-footer">
-        <span>洞洞 · 树洞 NanoChat 19M · 人设 v8 / 原始基座</span>
+        <span>洞洞 · 树洞 NanoChat 19M · 默认原始基座 / 可切人设 v8</span>
         <span class="footer-sep">·</span>
         <span>Transformers.js + ONNX Runtime Web</span>
         <span class="footer-sep">·</span>
