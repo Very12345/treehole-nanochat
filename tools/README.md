@@ -37,3 +37,10 @@ Tokenizer files (`tokenizer.json`, `tokenizer_config.json`,
 next to the `onnx/` folder. The browser uses `env.localModelPath = "models/"`
 (a relative path) so that Transformers.js can probe local tokenizer metadata on
 a static host; all runtime assets are self-hosted under `public/ort/`.
+
+## Post-build note
+
+Transformers.js bundles a Whisper error-message link whose 32-character gist ID is
+falsely flagged by GitHub push protection as a Mistral API key. No secret is
+present. `tools/postbuild.mjs` replaces that documentation link in the built JS
+bundle only; the site deploy workflow runs it automatically after `vite build`.

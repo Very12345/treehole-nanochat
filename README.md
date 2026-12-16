@@ -75,20 +75,13 @@ npm run preview
 
 ## 部署到 GitHub Pages
 
-当前站点通过 `gh-pages` 分支发布（根目录即构建后的 `dist`）：
+当前站点由 **GitHub Actions** 构建并部署（`.github/workflows/deploy.yml`）：
 
-1. 修改源码后 `npm run build`；
-2. 把 `dist/` 内容发布到 `gh-pages` 分支；
-3. GitHub 仓库 Settings → Pages → Source 选 `gh-pages` 分支根目录。
+1. 推送到 `main` 分支（或手动触发 workflow）后，Actions 自动 `npm ci && npm run build`，再通过 `actions/deploy-pages` 发布 `dist`；
+2. GitHub 仓库 Settings → Pages → Source 需设为 **GitHub Actions**；
+3. 当前仓库 Pages 地址：<https://very12345.github.io/treehole-nanochat/>。
 
-或手动推送：
-
-```bash
-npm run build
-cd dist
-git init && git add -A && git commit -m "deploy"
-git push -f <your-gh-pages-remote> HEAD:gh-pages
-```
+如果你更喜欢自行发布，也可以 `npm run build` 后把 `dist/` 内容推到任意静态托管（包括 `gh-pages` 分支）；Vite 使用相对 base，适配子路径。
 
 ## 已知限制
 
