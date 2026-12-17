@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3efe4" />
-    <meta name="description" content="树洞角色模型 v5 · 50M：角色感知预训练，注入简单算术与世界知识；纯浏览器本地推理。" />
-    <meta property="og:title" content="树洞角色模型 v5 · 50M" />
+    <meta name="description" content="树洞角色模型 v6 · 50M：角色感知预训练，注入简单算术与世界知识；纯浏览器本地推理。" />
+    <meta property="og:title" content="树洞角色模型 v6 · 50M" />
     <meta property="og:description" content="一个 5000 万参数的树洞角色感知对话模型，注入简单算术和世界知识，在浏览器里直接跑。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23214e3a'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23f3efe4' font-family='serif'%3E%E6%B4%9E%3C/text%3E%3C/svg%3E" />
-    <title>树洞角色模型 v5 · 50M</title>
+    <title>树洞角色模型 v6 · 50M</title>
   </head>
   <body>
     <div class="page-shell">
@@ -31,11 +31,11 @@
 
       <main>
         <section class="hero">
-          <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>ROLE v5 · 50M</span></p>
+          <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>ROLE v6 · 50M</span></p>
           <h1>在浏览器里，<br /><em>试试新版模型。</em></h1>
-          <p class="lede"><strong>树洞角色模型 v5</strong>：约 5000 万参数的从零预训练对话模型，使用 user / assistant 角色 token；以树洞问答语料为主，并注入了固定数据集的简单计算和世界知识。权重、分词器、推理全部静态加载，<strong>不会上传你的对话</strong>。</p>
+          <p class="lede"><strong>树洞角色模型 v6</strong>：约 5000 万参数的从零预训练对话模型，使用 user / assistant 角色 token；以树洞问答语料为主，并沿用 v5 的固定算术/少量世界知识配比；v6 修复了字母别名残留。权重、分词器、推理全部静态加载，<strong>不会上传你的对话</strong>。</p>
           <div class="hero-tags" aria-label="特性">
-            <span>默认角色模型 v5 · 50M</span>
+            <span>默认角色模型 v6 · 50M</span>
             <span>WebGPU fp16 / WASM q8 自适应</span>
             <span>Transformers.js</span>
             <span>纯静态 · 无需后端</span>
@@ -54,7 +54,7 @@
               </div>
               <div class="chat-head-right">
                 <select id="modelSelect" class="model-select" aria-label="选择模型" title="切换模型（页面会重新加载）">
-                  <option value="v5" selected>树洞角色模型 v5 · 50M</option>
+                  <option value="v6" selected>树洞角色模型 v6 · 50M</option>
                   <option value="base">旧版原始基座 19M</option>
                   <option value="persona">旧版人设模型 v8</option>
                 </select>
@@ -68,7 +68,7 @@
             <div id="loadingPanel" class="loading-panel">
               <div class="loading-orb" aria-hidden="true"><span>洞</span></div>
               <h2 id="loadingTitle">正在叫醒洞洞…</h2>
-              <p id="loadingDesc" class="loading-desc">首次加载会下载模型（v5：WebGPU fp16 约 113 MB / WASM q8 约 57 MB），之后浏览器会缓存。</p>
+              <p id="loadingDesc" class="loading-desc">首次加载会下载模型（v6：WebGPU fp16 约 113 MB / WASM q8 约 57 MB），之后浏览器会缓存。</p>
               <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
                 <div id="progressBar" class="progress-fill"></div>
               </div>
@@ -134,8 +134,8 @@
             <section class="side-card model-card">
               <p class="card-label">MODEL / 运行状态</p>
               <dl class="model-stats">
-                <div><dt>模型</dt><dd id="modelValue">树洞角色模型 v5 · 50M</dd></div>
-                <div><dt>参数量</dt><dd>49.6M（v5）</dd></div>
+                <div><dt>模型</dt><dd id="modelValue">树洞角色模型 v6 · 50M</dd></div>
+                <div><dt>参数量</dt><dd>49.6M（v6）</dd></div>
                 <div><dt>上下文</dt><dd>512 tokens</dd></div>
                 <div><dt>结构</dt><dd>d_model 384 · 20L · 6 头</dd></div>
                 <div><dt>运行时</dt><dd id="runtimeValue">检测中…</dd></div>
@@ -150,9 +150,9 @@
             <section class="side-card note-card">
               <p class="card-label">NOTE / 使用说明</p>
               <h2>新模型，仍在早期</h2>
-              <p><strong>默认：树洞角色模型 v5（50M）</strong>：从零预训练并扩量清洗旧库问答，另注入少量固定算术/世界知识数据。能区分角色和停止，但回答仍可能偏短、跑题或复读，不是可靠助手。</p>
+              <p><strong>默认：树洞角色模型 v6（50M）</strong>：修复 v5 的 A君/E君 字母别名残留后，用干净语料从头重训，并沿用 v5 的固定算术/少量世界知识配比。能区分角色和停止，但回答仍可能偏短、跑题或复读，不是可靠助手。</p>
               <p><strong>旧版 19M 模型</strong>仍可在下拉框切换（原始基座 / 人设 v8），用于对比。</p>
-              <p>建议用桌面版 Chrome / Edge。v5 在支持 WebGPU 且带 shader-f16 的浏览器里加载 fp16（约 113 MB）；否则自动回退 WASM q8（约 57 MB）。</p>
+              <p>建议用桌面版 Chrome / Edge。v6 在支持 WebGPU 且带 shader-f16 的浏览器里加载 fp16（约 113 MB）；否则自动回退 WASM q8（约 57 MB）。</p>
               <label class="switch-row" for="guardToggle">
                 <span>
                   <strong>短身份问题人设兜底（默认关闭，仅人设模型）</strong>
@@ -167,7 +167,7 @@
       </main>
 
       <footer class="site-footer">
-        <span>树洞角色模型 v5 · 50M · 默认 v5，旧模型可切换</span>
+        <span>树洞角色模型 v6 · 50M · 默认 v6，旧模型可切换</span>
         <span class="footer-sep">·</span>
         <span>Transformers.js + ONNX Runtime Web</span>
         <span class="footer-sep">·</span>

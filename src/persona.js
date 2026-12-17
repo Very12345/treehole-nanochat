@@ -223,7 +223,7 @@ export function buildContinuePrompt(tokenizer, history, maxNewTokens = DEFAULT_M
 }
 
 /**
- * Role-aware pretraining models (v5): no SYSTEM prefix, no persona.
+ * Role-aware pretraining models (v6): no SYSTEM prefix, no persona.
  *   [USER] history question [EOS] [ASSISTANT] answer [EOS] ... [USER] q [EOS] [ASSISTANT]
  */
 export function buildRolePrompt(tokenizer, history, prompt, maxNewTokens = DEFAULT_MAX_NEW) {

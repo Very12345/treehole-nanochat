@@ -1,13 +1,13 @@
-// Smoke test for the role-aware 50M v5 browser assets (Node CPU, q8).
+// Smoke test for the role-aware 50M v6 browser assets (Node CPU, q8).
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env, AutoTokenizer, AutoModelForCausalLM, Tensor } from '@huggingface/transformers';
 const WEB = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 env.allowRemoteModels = false; env.allowLocalModels = true;
 env.localModelPath = path.join(WEB, 'public', 'models') + path.sep; env.useBrowserCache = false;
-const tok = await AutoTokenizer.from_pretrained('treehole-nanochat-v5');
+const tok = await AutoTokenizer.from_pretrained('treehole-nanochat-v6');
 const t0 = Date.now();
-const model = await AutoModelForCausalLM.from_pretrained('treehole-nanochat-v5', { dtype: 'q8', device: 'cpu' });
+const model = await AutoModelForCausalLM.from_pretrained('treehole-nanochat-v6', { dtype: 'q8', device: 'cpu' });
 console.log('loaded q8 in', ((Date.now()-t0)/1000).toFixed(1), 's');
 for (const q of ['请计算：27 + 48 = ?', '伏兔穴所属的经脉是什么？', '怎样提高学习效率？']) {
   const qids = tok.encode(q, { add_special_tokens: false });
