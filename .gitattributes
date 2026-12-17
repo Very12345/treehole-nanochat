@@ -1,3 +1,4 @@
 public/models/treehole-nanochat-v5/onnx/model_fp16.onnx filter=lfs diff=lfs merge=lfs -text
 public/models/treehole-nanochat-v6/onnx/model_fp16.onnx filter=lfs diff=lfs merge=lfs -text
 public/models/treehole-nanochat-v7/onnx/model_fp16.onnx filter=lfs diff=lfs merge=lfs -text
+public/models/treehole-nanochat-v7b/onnx/model_fp16.onnx filter=lfs diff=lfs merge=lfs -text

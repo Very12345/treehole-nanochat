@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3efe4" />
-    <meta name="description" content="树洞角色模型 v7 · 50M B级：11.77 亿 token 树洞同源多视图预训练，角色续训 + 算术 assistant-only SFT，世界知识完全剔除；纯浏览器本地推理。" />
-    <meta property="og:title" content="树洞角色模型 v7 · 50M B级" />
+    <meta name="description" content="树洞角色模型 v7b · 50M B级：11.77 亿 token 树洞同源多视图预训练，角色续训 + 算术 assistant-only SFT，世界知识完全剔除；纯浏览器本地推理。" />
+    <meta property="og:title" content="树洞角色模型 v7b · 50M B级" />
     <meta property="og:description" content="一个 5000 万参数的树洞角色感知对话模型：B 级同源预训练、角色续训、算术 assistant-only SFT，在浏览器里直接跑。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23214e3a'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23f3efe4' font-family='serif'%3E%E6%B4%9E%3C/text%3E%3C/svg%3E" />
-    <title>树洞角色模型 v7 · 50M B级</title>
+    <title>树洞角色模型 v7b · 50M B级</title>
   </head>
   <body>
     <div class="page-shell">
@@ -31,11 +31,11 @@
 
       <main>
         <section class="hero">
-          <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>ROLE v7 · 50M B-SCALE</span></p>
+          <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>ROLE v7b · 50M B-SCALE</span></p>
           <h1>在浏览器里，<br /><em>试试新版模型。</em></h1>
-          <p class="lede"><strong>树洞角色模型 v7</strong>：约 5000 万参数，从零预训练的树洞角色感知对话模型。约 11.77 亿 token 同源多视图文档语料（posts / threads / comments），随后是干净树洞多轮对话角色续训与 98,371 条算术 assistant-only SFT；世界知识完全剔除。权重、分词器、推理全部静态加载，<strong>不会上传你的对话</strong>。</p>
+          <p class="lede"><strong>树洞角色模型 v7b</strong>：约 5000 万参数，从零预训练的树洞角色感知对话模型。约 11.77 亿 token 同源多视图文档语料（posts / threads / comments），随后是干净树洞多轮对话角色续训与 98,371 条算术 assistant-only SFT；世界知识完全剔除。权重、分词器、推理全部静态加载，<strong>不会上传你的对话</strong>。</p>
           <div class="hero-tags" aria-label="特性">
-            <span>默认角色模型 v7 · 50M B级</span>
+            <span>默认角色模型 v7b · 50M B级</span>
             <span>WebGPU fp16 / WASM q8 自适应</span>
             <span>Transformers.js</span>
             <span>纯静态 · 无需后端</span>
@@ -54,7 +54,8 @@
               </div>
               <div class="chat-head-right">
                 <select id="modelSelect" class="model-select" aria-label="选择模型" title="切换模型（页面会重新加载）">
-                  <option value="v7" selected>树洞角色模型 v7 · 50M B级</option>
+                  <option value="v7b" selected>树洞角色模型 v7b · 50M B级（41.7% 算术）</option>
+                  <option value="v7">旧版角色模型 v7 · 50M B级</option>
                   <option value="v6">旧版角色模型 v6 · 50M</option>
                   <option value="base">旧版原始基座 19M</option>
                   <option value="persona">旧版人设模型 v8</option>
@@ -69,7 +70,7 @@
             <div id="loadingPanel" class="loading-panel">
               <div class="loading-orb" aria-hidden="true"><span>洞</span></div>
               <h2 id="loadingTitle">正在叫醒洞洞…</h2>
-              <p id="loadingDesc" class="loading-desc">首次加载会下载模型（v7：WebGPU fp16 约 113 MB / WASM q8 约 57 MB），之后浏览器会缓存。</p>
+              <p id="loadingDesc" class="loading-desc">首次加载会下载模型（v7b：WebGPU fp16 约 113 MB / WASM q8 约 57 MB），之后浏览器会缓存。</p>
               <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
                 <div id="progressBar" class="progress-fill"></div>
               </div>
@@ -135,8 +136,8 @@
             <section class="side-card model-card">
               <p class="card-label">MODEL / 运行状态</p>
               <dl class="model-stats">
-                <div><dt>模型</dt><dd id="modelValue">树洞角色模型 v7 · 50M B级</dd></div>
-                <div><dt>参数量</dt><dd>49.6M（v7）</dd></div>
+                <div><dt>模型</dt><dd id="modelValue">树洞角色模型 v7b · 50M B级</dd></div>
+                <div><dt>参数量</dt><dd>49.6M（v7b）</dd></div>
                 <div><dt>上下文</dt><dd>512 tokens</dd></div>
                 <div><dt>结构</dt><dd>d_model 384 · 20L · 6 头</dd></div>
                 <div><dt>运行时</dt><dd id="runtimeValue">检测中…</dd></div>
@@ -151,9 +152,9 @@
             <section class="side-card note-card">
               <p class="card-label">NOTE / 使用说明</p>
               <h2>新模型，仍在早期</h2>
-              <p><strong>默认：树洞角色模型 v7（50M B级）</strong>：约 11.77 亿 token 同源多视图文档预训练，干净树洞多轮对话角色续训，再用 98,371 条算术做 assistant-only SFT；世界知识完全剔除。带洞号引用的语料已替换为引用上下文，短 QQ/微信/手机号留号整条剔除。回答仍可能偏短、跑题或复读，不是可靠助手。</p>
-              <p><strong>旧版模型</strong>仍可在下拉框切换（v6 50M / 原始基座 19M / 人设 v8），用于对比。</p>
-              <p>建议用桌面版 Chrome / Edge。v7 在支持 WebGPU 且带 shader-f16 的浏览器里加载 fp16（约 113 MB）；否则自动回退 WASM q8（约 57 MB）。默认重复惩罚 1.3 抑制复读。</p>
+              <p><strong>默认：树洞角色模型 v7b（50M B级）</strong>：约 11.77 亿 token 同源多视图文档预训练，干净树洞多轮对话角色续训，再用 98,371 条算术做 assistant-only SFT；世界知识完全剔除。带洞号引用的语料已替换为引用上下文，短 QQ/微信/手机号留号整条剔除。回答仍可能偏短、跑题或复读，不是可靠助手。</p>
+              <p><strong>旧版模型</strong>仍可在下拉框切换（v7 50M / v6 50M / 原始基座 19M / 人设 v8），用于对比。</p>
+              <p>建议用桌面版 Chrome / Edge。v7b 在支持 WebGPU 且带 shader-f16 的浏览器里加载 fp16（约 113 MB）；否则自动回退 WASM q8（约 57 MB）。默认重复惩罚 1.3 抑制复读。</p>
               <label class="switch-row" for="guardToggle">
                 <span>
                   <strong>短身份问题人设兜底（默认关闭，仅人设模型）</strong>
@@ -168,7 +169,7 @@
       </main>
 
       <footer class="site-footer">
-        <span>树洞角色模型 v7 · 50M B级 · 默认 v7，旧模型可切换</span>
+        <span>树洞角色模型 v7b · 50M B级 · 默认 v7b，旧模型可切换</span>
         <span class="footer-sep">·</span>
         <span>Transformers.js + ONNX Runtime Web</span>
         <span class="footer-sep">·</span>
