@@ -17,7 +17,7 @@ const MODELS = {
     id: "treehole-nanochat-v8",
     label: "人设模型 v8",
     loadingTitle: "正在叫醒洞洞…",
-    placeholder: "跟洞洞说点什么…",
+    placeholder: "跟洞洞说点什么…（Enter 发送，Shift+Enter 换行）",
   },
   base: {
     id: "treehole-nanochat-base",
@@ -62,7 +62,7 @@ const MODELS = {
     id: "treehole-nanochat-v8-50m",
     label: "洞洞 v8",
     loadingTitle: "正在加载…",
-    placeholder: "跟洞洞说点什么…（Enter 发送，Shift+Enter 换行）",
+    placeholder: "跟洞洞说点什么…",
     bytesWebgpu: "约 113 MB", bytesWasm: "约 57 MB",
     allowWebGPU: true,
   },
