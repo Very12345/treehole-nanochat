@@ -34,10 +34,19 @@ const MODELS = {
     bytesWebgpu: "约 113 MB", bytesWasm: "约 57 MB",
     allowWebGPU: true,
   },
+  v7: {
+    id: "treehole-nanochat-v7",
+    label: "树洞角色模型 v7 · 50M B级",
+    loadingTitle: "正在加载角色模型 v7…",
+    placeholder: "和树洞角色模型 v7 聊聊，或试试算术题…（Enter 发送，Shift+Enter 换行）",
+    bytesWebgpu: "约 113 MB", bytesWasm: "约 57 MB",
+    allowWebGPU: true,
+  },
 };
+const ROLE_KEYS = new Set(["v6", "v7"]);
 const query = new URLSearchParams(location.search);
-// Default to the new role-aware v6 model; old models remain opt-in via ?model=base / ?model=persona.
-const initialModelKey = MODELS[query.get("model")] ? query.get("model") : "v6";
+// Default to the new B-scale role-aware v6 model; old models remain opt-in via ?model=base / ?model=persona / ?model=v6.
+const initialModelKey = MODELS[query.get("model")] ? query.get("model") : "v7";
 const MODEL = MODELS[initialModelKey];
 const MODEL_ID = MODEL.id;
 const MAX_NEW = DEFAULT_MAX_NEW;
@@ -268,7 +277,7 @@ async function loadModel(forceDevice = null) {
     state.ready = false;
     setStatus("off", "加载失败");
     els.statusDot.classList.remove("is-loading");
-    els.loadingTitle.textContent = state.modelKey === "base" ? "原始基座没加载成功" : state.modelKey === "v6" ? "角色模型 v6 没加载成功" : "洞洞没被叫醒";
+    els.loadingTitle.textContent = state.modelKey === "base" ? "原始基座没加载成功" : ROLE_KEYS.has(state.modelKey) ? "角色模型没加载成功" : "洞洞没被叫醒";
     els.loadingDesc.textContent = "WebGPU 初始化失败，可以改用较慢的 WASM 兼容模式。";
     els.loadingErrorText.textContent = friendlyError(err);
     els.loadingError.classList.remove("hidden");
@@ -302,7 +311,7 @@ async function loadModel(forceDevice = null) {
     state.ready = false;
     setStatus("off", "加载失败");
     els.statusDot.classList.remove("is-loading");
-    els.loadingTitle.textContent = state.modelKey === "base" ? "原始基座没加载成功" : state.modelKey === "v6" ? "角色模型 v6 没加载成功" : "洞洞没被叫醒";
+    els.loadingTitle.textContent = state.modelKey === "base" ? "原始基座没加载成功" : ROLE_KEYS.has(state.modelKey) ? "角色模型没加载成功" : "洞洞没被叫醒";
     els.loadingDesc.textContent =
       runtime.device === "webgpu"
         ? "WebGPU 会话建立失败。可以重试，或改用较慢的 WASM 兼容模式。"
@@ -326,10 +335,10 @@ function onModelReady() {
   els.input.placeholder = MODEL.placeholder;
   els.clearBtn.disabled = false;
   els.switchRuntimeBtn.classList.remove("hidden");
-  if (state.modelKey === "v6") els.switchRuntimeBtn.classList.add("hidden");
+  if (ROLE_KEYS.has(state.modelKey)) els.switchRuntimeBtn.classList.add("hidden");
   els.switchRuntimeBtn.textContent =
     runtime.device === "webgpu" ? "改用 WASM 模式（兼容）" : "尝试 WebGPU 模式";
-  els.guardRow?.classList.toggle("hidden", state.modelKey === "base" || state.modelKey === "v6");
+  els.guardRow?.classList.toggle("hidden", state.modelKey === "base" || ROLE_KEYS.has(state.modelKey));
   els.input.focus({ preventScroll: true });
   resetChat();
   refreshGuardHint();
@@ -352,8 +361,8 @@ function refreshGuardHint(note = "") {
     els.guardHint.textContent = "原始基座 · 不提供人设兜底";
     return;
   }
-  if (state.modelKey === "v6") {
-    els.guardHint.textContent = "角色感知预训练模型 v6 · 不使用人设兜底";
+  if (ROLE_KEYS.has(state.modelKey)) {
+    els.guardHint.textContent = `角色感知预训练模型 ${MODEL.label} · 不使用人设兜底`;
     return;
   }
   if (note) {
@@ -484,7 +493,7 @@ async function generateOnce(prompt, streamer) {
     attention_mask: attentionMask,
     max_new_tokens: MAX_NEW,
     do_sample: temperature > 0,
-    repetition_penalty: state.modelKey === "v6" ? 1.15 : 1.1,
+    repetition_penalty: state.modelKey === "v7" ? 1.3 : ROLE_KEYS.has(state.modelKey) ? 1.15 : 1.1,
     eos_token_id: 1,
     pad_token_id: 0,
     streamer,
@@ -560,7 +569,7 @@ async function continueGeneration(row) {
   const prompt =
     state.modelKey === "base"
       ? buildRawPrompt(state.tokenizer, last.user + baseText, MAX_NEW)
-      : state.modelKey === "v6"
+      : ROLE_KEYS.has(state.modelKey)
         ? buildRoleContinuePrompt(state.tokenizer, state.history, MAX_NEW)
         : buildContinuePrompt(state.tokenizer, state.history, MAX_NEW);
   if (!prompt) {
@@ -643,7 +652,7 @@ async function sendMessage(rawText) {
   const prompt =
     state.modelKey === "base"
       ? buildRawPrompt(state.tokenizer, text, MAX_NEW)
-      : state.modelKey === "v6"
+      : ROLE_KEYS.has(state.modelKey)
         ? buildRolePrompt(state.tokenizer, state.history, text, MAX_NEW)
         : buildChatPrompt(state.tokenizer, state.history, text, MAX_NEW);
   const ctxInfo = prompt.info;
@@ -744,7 +753,7 @@ els.chips.addEventListener("click", (e) => {
 els.modelSelect.addEventListener("change", () => {
   const key = els.modelSelect.value;
   const url = new URL(location.href);
-  if (key === "v6") url.searchParams.delete("model");
+  if (key === "v7") url.searchParams.delete("model");
   else url.searchParams.set("model", key);
   location.href = url.toString();
 });
@@ -761,6 +770,6 @@ els.switchRuntimeBtn.addEventListener("click", () => {
 els.tempVal.textContent = Number(els.temp.value).toFixed(2);
 els.modelSelect.value = state.modelKey;
 els.modelValue.textContent = MODEL.label;
-if (state.modelKey === "base" || state.modelKey === "v6") els.guardRow?.classList.add("hidden");
+if (state.modelKey === "base" || ROLE_KEYS.has(state.modelKey)) els.guardRow?.classList.add("hidden");
 autoResizeInput();
 loadModel(state.forcedDevice);
