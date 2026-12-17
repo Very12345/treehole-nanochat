@@ -14,10 +14,10 @@ import { MAX_CTX, DEFAULT_MAX_NEW, buildChatPrompt, buildContinuePrompt, buildRa
 // untouched pretrain base.
 const MODELS = {
   persona: {
-    id: "treehole-nanochat-v8-50m",
+    id: "treehole-nanochat-v8",
     label: "人设模型 v8",
     loadingTitle: "正在叫醒洞洞…",
-    placeholder: "跟洞洞说点什么…（Enter 发送，Shift+Enter 换行）",
+    placeholder: "跟洞洞说点什么…",
   },
   base: {
     id: "treehole-nanochat-base",
@@ -55,6 +55,14 @@ const MODELS = {
     label: "树洞角色模型 v7c · 50M B级",
     loadingTitle: "正在加载角色模型 v7c…",
     placeholder: "和树洞角色模型 v7c 聊聊，或试试算术题…（Enter 发送，Shift+Enter 换行）",
+    bytesWebgpu: "约 113 MB", bytesWasm: "约 57 MB",
+    allowWebGPU: true,
+  },
+  v8: {
+    id: "treehole-nanochat-v8-50m",
+    label: "洞洞 v8",
+    loadingTitle: "正在加载…",
+    placeholder: "跟洞洞说点什么…（Enter 发送，Shift+Enter 换行）",
     bytesWebgpu: "约 113 MB", bytesWasm: "约 57 MB",
     allowWebGPU: true,
   },
@@ -414,7 +422,7 @@ function createMessage({ role, text, badge = "", pending = false, streaming = fa
     const name = document.createElement("strong");
     name.textContent = role === "assistant" ? "洞洞" : "你";
     meta.appendChild(name);
-    if (badge) {
+    if (badge && state.modelKey !== "v8") {
       const badgeEl = document.createElement("span");
       badgeEl.className = "msg-badge";
       badgeEl.textContent = badge;
