@@ -4,180 +4,82 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3efe4" />
-    <meta name="description" content="树洞角色模型 v7c · 50M B级：11.77 亿 token 树洞同源多视图预训练，角色续训 + 算术 assistant-only SFT，世界知识完全剔除；纯浏览器本地推理。" />
-    <meta property="og:title" content="树洞角色模型 v7c · 50M B级" />
-    <meta property="og:description" content="一个 5000 万参数的树洞角色感知对话模型：B 级同源预训练、角色续训、算术 assistant-only SFT，在浏览器里直接跑。" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23214e3a'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23f3efe4' font-family='serif'%3E%E6%B4%9E%3C/text%3E%3C/svg%3E" />
-    <title>树洞角色模型 v7c · 50M B级</title>
+    <title>洞洞</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23214e3a'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23fff8ea'%3E洞%3C/text%3E%3C/svg%3E" />
+    <style>
+      .page-shell.minimal { width: min(840px, calc(100% - 28px)); padding: 18px 0 24px; }
+      .page-shell.minimal main { display: block; padding: 0; min-height: calc(100vh - 42px); }
+      .page-shell.minimal .workspace { display: block; width: 100%; }
+      .page-shell.minimal .chat-card { height: min(82vh, 760px); min-height: 520px; }
+      .page-shell.minimal .messages { height: auto; min-height: 0; }
+      .page-shell.minimal .chat-card { max-width: 840px; margin: 0 auto; }
+    </style>
   </head>
   <body>
-    <div class="page-shell">
-      <header class="site-header">
-        <a class="brand" href="./" aria-label="洞洞 · 树洞 NanoChat">
-          <span class="brand-mark" aria-hidden="true">洞</span>
-          <span class="brand-copy">
-            <strong>洞洞</strong>
-            <small>树洞角色模型 · 50M</small>
-          </span>
-        </a>
-        <nav class="header-nav" aria-label="外链">
-          <span class="header-note">纯浏览器本地推理</span>
-          <a class="gh-link" href="https://github.com/Very12345/treehole-nanochat" target="_blank" rel="noreferrer">
-            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-            GitHub
-          </a>
-        </nav>
-      </header>
-
+    <div class="page-shell minimal">
       <main>
-        <section class="hero">
-          <p class="eyebrow"><span>TREEHOLE NANOCHAT</span><span class="eyebrow-dot"></span><span>ROLE v7c · 50M B-SCALE</span></p>
-          <h1>在浏览器里，<br /><em>试试新版模型。</em></h1>
-          <p class="lede"><strong>树洞角色模型 v7c</strong>：约 5000 万参数，从零预训练的树洞角色感知对话模型。约 11.77 亿 token 同源多视图文档语料（posts / threads / comments），随后是干净树洞多轮对话角色续训、98,371 条基础算术与低 LR / 强 weight decay 的难度课程混合续训；世界知识完全剔除。权重、分词器、推理全部静态加载，<strong>不会上传你的对话</strong>。</p>
-          <div class="hero-tags" aria-label="特性">
-            <span>默认角色模型 v7c · 50M B级</span>
-            <span>WebGPU fp16 / WASM q8 自适应</span>
-            <span>Transformers.js</span>
-            <span>纯静态 · 无需后端</span>
+        <section class="chat-card" aria-label="对话框">
+          <div class="chat-head">
+            <div class="chat-identity">
+              <span class="avatar" aria-hidden="true">洞</span>
+              <div>
+                <strong>洞洞</strong>
+                <span id="chatSub" hidden></span>
+              </div>
+            </div>
+            <div class="chat-head-right">
+              <div class="chat-status" title="模型运行状态">
+                <span id="statusDot" class="status-dot is-off"></span>
+                <span id="statusText">准备中</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="loadingPanel" class="loading-panel">
+            <div class="loading-orb" aria-hidden="true"><span>洞</span></div>
+            <h2 id="loadingTitle">正在加载…</h2>
+            <p id="loadingDesc" class="loading-desc">首次加载会下载模型，之后浏览器会缓存。</p>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+              <div id="progressBar" class="progress-fill"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="progressText">0%</span>
+              <span id="progressDetail">连接本地资源…</span>
+            </div>
+            <div id="loadingError" class="error-box hidden" role="alert">
+              <p id="loadingErrorText"></p>
+              <div class="error-actions">
+                <button id="retryBtn" class="btn btn-primary" type="button">重试</button>
+                <button id="fallbackBtn" class="btn btn-ghost" type="button">改用兼容模式</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="chatBody" class="chat-body hidden">
+            <div id="messages" class="messages" aria-live="polite" aria-label="对话记录"></div>
+            <div class="composer-area">
+              <div class="composer">
+                <textarea id="input" rows="1" placeholder="跟洞洞说点什么…" aria-label="输入消息"></textarea>
+                <button id="sendBtn" class="send-btn" type="button" aria-label="发送" title="发送" disabled>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" /></svg>
+                </button>
+                <button id="stopBtn" class="stop-btn hidden" type="button">停止</button>
+              </div>
+            </div>
           </div>
         </section>
-
-        <div class="workspace">
-          <section class="chat-card" aria-label="对话框">
-            <div class="chat-head">
-              <div class="chat-identity">
-                <span class="avatar" aria-hidden="true">洞</span>
-                <div>
-                  <strong>洞洞</strong>
-                  <span id="chatSub">树洞里一个普通同学</span>
-                </div>
-              </div>
-              <div class="chat-head-right">
-                <select id="modelSelect" class="model-select" aria-label="选择模型" title="切换模型（页面会重新加载）">
-                  <option value="v7c" selected>树洞角色模型 v7c · 50M B级（32.4% 冻结holdout）</option>
-                  <option value="v7b">旧版角色模型 v7b · 50M B级（24.4% 冻结holdout）</option>
-                  <option value="v7">旧版角色模型 v7 · 50M B级</option>
-                  <option value="v6">旧版角色模型 v6 · 50M</option>
-                  <option value="base">旧版原始基座 19M</option>
-                  <option value="persona">旧版人设模型 v8</option>
-                </select>
-                <div class="chat-status" title="模型运行状态">
-                  <span id="statusDot" class="status-dot is-off"></span>
-                  <span id="statusText">准备中</span>
-                </div>
-              </div>
-            </div>
-
-            <div id="loadingPanel" class="loading-panel">
-              <div class="loading-orb" aria-hidden="true"><span>洞</span></div>
-              <h2 id="loadingTitle">正在叫醒洞洞…</h2>
-              <p id="loadingDesc" class="loading-desc">首次加载会下载模型（v7c：WebGPU fp16 约 113 MB / WASM q8 约 57 MB），之后浏览器会缓存。</p>
-              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
-                <div id="progressBar" class="progress-fill"></div>
-              </div>
-              <div class="progress-meta">
-                <span id="progressText">0%</span>
-                <span id="progressDetail">连接本地资源…</span>
-              </div>
-              <div id="loadingError" class="error-box hidden" role="alert">
-                <p id="loadingErrorText"></p>
-                <div class="error-actions">
-                  <button id="retryBtn" class="btn btn-primary" type="button">重试</button>
-                  <button id="fallbackBtn" class="btn btn-ghost" type="button">改用 WASM 模式</button>
-                </div>
-              </div>
-              <p class="loading-footnote">无后端。模型下载完成后由你的浏览器推理。</p>
-            </div>
-
-            <div id="chatBody" class="chat-body hidden">
-              <div id="messages" class="messages" aria-live="polite" aria-label="对话记录"></div>
-              <div id="chips" class="chips" aria-label="快捷提问">
-                <button class="chip" type="button" data-prompt="请计算：27 + 48 = ?">简单算术</button>
-                <button class="chip" type="button" data-prompt="请计算：95 × 45 = ?">乘法题</button>
-                <button class="chip" type="button" data-prompt="请计算：(18 + 27) × 3 = ?">混合运算</button>
-                <button class="chip" type="button" data-prompt="今天心情有点不好，能安慰我一下吗？">今天有点丧</button>
-                <button class="chip" type="button" data-prompt="期末考试压力好大，怎么办？">期末周焦虑</button>
-              </div>
-              <div class="composer-area">
-                <div class="composer">
-                  <textarea id="input" rows="1" placeholder="跟洞洞说点什么…（Enter 发送，Shift+Enter 换行）" aria-label="输入消息"></textarea>
-                  <button id="sendBtn" class="send-btn" type="button" aria-label="发送" title="发送" disabled>
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
-                  </button>
-                  <button id="stopBtn" class="stop-btn hidden" type="button">停止</button>
-                </div>
-                <div class="composer-meta">
-                  <div class="temp-control">
-                    <label for="temp">温度</label>
-                    <input id="temp" type="range" min="0" max="1.5" step="0.05" value="0.85" />
-                    <output id="tempVal" for="temp">0.85</output>
-                  </div>
-                  <div class="composer-actions">
-                    <span id="guardHint" class="guard-hint">人设兜底已开启</span>
-                    <button id="clearBtn" class="text-btn" type="button">清空对话</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <aside class="sidebar">
-            <section class="side-card persona-card">
-              <p class="card-label">V7 / B 级同源预训练</p>
-              <h2>5000 万参数 · 新一版</h2>
-              <blockquote>“B 级树洞同源多视图预训练 → 角色续训 → 算术 assistant-only SFT；不含世界知识。”</blockquote>
-              <ul class="trait-list">
-                <li><span>语料</span>11.77 亿 token 树洞同源多视图文档 + 44.9M 干净对话</li>
-                <li><span>角色</span>user / assistant / eos 专用 token</li>
-                <li><span>算术</span>98,371 条算术 assistant-only SFT</li>
-                <li><span>知识</span>完全剔除；不再训练世界知识</li>
-              </ul>
-            </section>
-
-            <section class="side-card model-card">
-              <p class="card-label">MODEL / 运行状态</p>
-              <dl class="model-stats">
-                <div><dt>模型</dt><dd id="modelValue">树洞角色模型 v7c · 50M B级</dd></div>
-                <div><dt>参数量</dt><dd>49.6M（v7c）</dd></div>
-                <div><dt>上下文</dt><dd>512 tokens</dd></div>
-                <div><dt>结构</dt><dd>d_model 384 · 20L · 6 头</dd></div>
-                <div><dt>运行时</dt><dd id="runtimeValue">检测中…</dd></div>
-              </dl>
-              <div class="live-metrics">
-                <div><span class="live-label">速度</span><strong id="speedText">—</strong></div>
-                <div><span class="live-label">上下文</span><strong id="ctxText">0 / 512</strong></div>
-              </div>
-              <button id="switchRuntimeBtn" class="text-btn runtime-switch hidden" type="button">切换运行模式</button>
-            </section>
-
-            <section class="side-card note-card">
-              <p class="card-label">NOTE / 使用说明</p>
-              <h2>新模型，仍在早期</h2>
-              <p><strong>默认：树洞角色模型 v7c（50M B级）</strong>：约 11.77 亿 token 同源多视图文档预训练，干净树洞多轮对话角色续训，再用 98,371 条基础算术（含 30k 干净对话 replay）做 assistant-only SFT，随后用低 LR 2e-5 → 1e-5、weight decay 0.1 做易中难混合的难度课程续训（+101,800 条新算术）。世界知识完全剔除，对话 replay 中的 5–10 位树洞号也全部替换为[树洞引用]。冻结 holdout v2 上算术 32.4%（v7b 24.4%、v6 17.6%），完全未见长度/组合的零样本 v3 仍只有 0.3%。回答仍可能偏短、跑题或复读，不是可靠助手。带洞号引用的语料已替换为引用上下文，短 QQ/微信/手机号留号整条剔除。回答仍可能偏短、跑题或复读，不是可靠助手。</p>
-              <p><strong>旧版模型</strong>仍可在下拉框切换（v7b 50M / v7 50M / v6 50M / 原始基座 19M / 人设 v8），用于对比。</p>
-              <p>建议用桌面版 Chrome / Edge。v7c 在支持 WebGPU 且带 shader-f16 的浏览器里加载 fp16（约 113 MB）；否则自动回退 WASM q8（约 57 MB）。默认重复惩罚 1.3 抑制复读。</p>
-              <label class="switch-row" for="guardToggle">
-                <span>
-                  <strong>短身份问题人设兜底（默认关闭，仅人设模型）</strong>
-                  <small>仅人设模型可用：打开后对“你是谁”这类短问法返回固定人设句；关闭时全部由模型生成。</small>
-                </span>
-                <input id="guardToggle" type="checkbox" />
-                <span class="switch-ui" aria-hidden="true"></span>
-              </label>
-            </section>
-          </aside>
-        </div>
       </main>
-
-      <footer class="site-footer">
-        <span>树洞角色模型 v7c · 50M B级 · 默认 v7c，旧模型可切换</span>
-        <span class="footer-sep">·</span>
-        <span>Transformers.js + ONNX Runtime Web</span>
-        <span class="footer-sep">·</span>
-        <a href="https://github.com/Very12345/treehole-nanochat" target="_blank" rel="noreferrer">源码 / 数据 / 说明</a>
-      </footer>
     </div>
-    <noscript>这个页面需要启用 JavaScript 才能在浏览器里运行本地模型。</noscript>
+
+    <div id="aux" style="display:none" aria-hidden="true">
+      <select id="modelSelect"><option value="v8" selected>v8</option></select>
+      <div id="chips"></div>
+      <input id="temp" type="range" min="0" max="1.5" step="0.05" value="0.85" /><output id="tempVal"></output>
+      <button id="clearBtn" type="button"></button>
+      <span id="guardHint"></span><input id="guardToggle" type="checkbox" />
+      <span id="modelValue"></span><span id="runtimeValue"></span><span id="speedText"></span><span id="ctxText"></span>
+      <button id="switchRuntimeBtn" type="button"></button>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

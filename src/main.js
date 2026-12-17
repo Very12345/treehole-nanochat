@@ -14,7 +14,7 @@ import { MAX_CTX, DEFAULT_MAX_NEW, buildChatPrompt, buildContinuePrompt, buildRa
 // untouched pretrain base.
 const MODELS = {
   persona: {
-    id: "treehole-nanochat-v8",
+    id: "treehole-nanochat-v8-50m",
     label: "人设模型 v8",
     loadingTitle: "正在叫醒洞洞…",
     placeholder: "跟洞洞说点什么…（Enter 发送，Shift+Enter 换行）",
@@ -59,10 +59,10 @@ const MODELS = {
     allowWebGPU: true,
   },
 };
-const ROLE_KEYS = new Set(["v6", "v7", "v7b", "v7c"]);
+const ROLE_KEYS = new Set(["v6", "v7", "v7b", "v7c", "v8"]);
 const query = new URLSearchParams(location.search);
 // Default to the new B-scale role-aware v6 model; old models remain opt-in via ?model=base / ?model=persona / ?model=v6.
-const initialModelKey = MODELS[query.get("model")] ? query.get("model") : "v7c";
+const initialModelKey = MODELS[query.get("model")] ? query.get("model") : "v8";
 const MODEL = MODELS[initialModelKey];
 const MODEL_ID = MODEL.id;
 const MAX_NEW = DEFAULT_MAX_NEW;
@@ -154,7 +154,7 @@ function resetProgressUI(runtime) {
   els.loadingErrorText.textContent = "";
   els.fallbackBtn.classList.toggle("hidden", runtime?.device !== "webgpu");
   els.loadingTitle.textContent = MODEL.loadingTitle;
-  els.loadingDesc.textContent = `首次加载会下载${runtime?.bytesHint || "约 49 MB"}模型，之后浏览器会缓存。`;
+  els.loadingDesc.textContent = `首次加载会下载模型，之后浏览器会缓存。`;
 }
 
 function progressCallback(ev) {
@@ -303,7 +303,7 @@ async function loadModel(forceDevice = null) {
   state.runtime = runtime;
   resetProgressUI(runtime);
   els.chatSub.textContent = runtime.label;
-  els.loadingDesc.textContent = `首次加载会下载${runtime.bytesHint}模型，之后浏览器会缓存。`;
+  els.loadingDesc.textContent = `首次加载会下载模型，之后浏览器会缓存。`;
   els.progressDetail.textContent = `运行时：${runtime.label} · 加载分词器…`;
   els.runtimeValue.textContent = runtime.label;
 
@@ -509,7 +509,7 @@ async function generateOnce(prompt, streamer) {
     attention_mask: attentionMask,
     max_new_tokens: MAX_NEW,
     do_sample: temperature > 0,
-    repetition_penalty: ((state.modelKey === "v7" || state.modelKey === "v7b" || state.modelKey === "v7c") ? 1.3 : ROLE_KEYS.has(state.modelKey) ? 1.15 : 1.1),
+    repetition_penalty: ((state.modelKey === "v7" || state.modelKey === "v7b" || state.modelKey === "v7c" || state.modelKey === "v8") ? 1.3 : ROLE_KEYS.has(state.modelKey) ? 1.15 : 1.1),
     eos_token_id: 1,
     pad_token_id: 0,
     streamer,
