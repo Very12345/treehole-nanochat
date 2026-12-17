@@ -93,7 +93,7 @@
               <div id="chips" class="chips" aria-label="快捷提问">
                 <button class="chip" type="button" data-prompt="请计算：27 + 48 = ?">简单算术</button>
                 <button class="chip" type="button" data-prompt="请计算：95 × 45 = ?">乘法题</button>
-                <button class="chip" type="button" data-prompt="伏兔穴所属的经脉是什么？">世界知识</button>
+                <button class="chip" type="button" data-prompt="请计算：(18 + 27) × 3 = ?">混合运算</button>
                 <button class="chip" type="button" data-prompt="今天心情有点不好，能安慰我一下吗？">今天有点丧</button>
                 <button class="chip" type="button" data-prompt="期末考试压力好大，怎么办？">期末周焦虑</button>
               </div>
@@ -152,7 +152,7 @@
             <section class="side-card note-card">
               <p class="card-label">NOTE / 使用说明</p>
               <h2>新模型，仍在早期</h2>
-              <p><strong>默认：树洞角色模型 v7b（50M B级）</strong>：约 11.77 亿 token 同源多视图文档预训练，干净树洞多轮对话角色续训，再用 98,371 条算术做 assistant-only SFT；世界知识完全剔除。带洞号引用的语料已替换为引用上下文，短 QQ/微信/手机号留号整条剔除。回答仍可能偏短、跑题或复读，不是可靠助手。</p>
+              <p><strong>默认：树洞角色模型 v7b（50M B级）</strong>：约 11.77 亿 token 同源多视图文档预训练，干净树洞多轮对话角色续训，再用 98,371 条算术（含 30k 对话 replay）做 assistant-only SFT；世界知识完全剔除。带洞号引用的语料已替换为引用上下文，短 QQ/微信/手机号留号整条剔除。回答仍可能偏短、跑题或复读，不是可靠助手。</p>
               <p><strong>旧版模型</strong>仍可在下拉框切换（v7 50M / v6 50M / 原始基座 19M / 人设 v8），用于对比。</p>
               <p>建议用桌面版 Chrome / Edge。v7b 在支持 WebGPU 且带 shader-f16 的浏览器里加载 fp16（约 113 MB）；否则自动回退 WASM q8（约 57 MB）。默认重复惩罚 1.3 抑制复读。</p>
               <label class="switch-row" for="guardToggle">
