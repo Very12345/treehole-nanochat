@@ -31,8 +31,8 @@ const MODELS = {
     label: "树洞角色模型 v5 · 50M",
     loadingTitle: "正在加载角色模型 v5…",
     placeholder: "和树洞角色模型 v5 聊聊，或试试算术/知识题…（Enter 发送，Shift+Enter 换行）",
-    bytesWebgpu: "约 125 MB", bytesWasm: "约 57 MB",
-    allowWebGPU: false,
+    bytesWebgpu: "约 113 MB", bytesWasm: "约 57 MB",
+    allowWebGPU: true,
   },
 };
 const query = new URLSearchParams(location.search);

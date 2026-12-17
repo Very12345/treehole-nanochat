@@ -36,7 +36,7 @@
           <p class="lede"><strong>树洞角色模型 v5</strong>：约 5000 万参数的从零预训练对话模型，使用 user / assistant 角色 token；以树洞问答语料为主，并注入了固定数据集的简单计算和世界知识。权重、分词器、推理全部静态加载，<strong>不会上传你的对话</strong>。</p>
           <div class="hero-tags" aria-label="特性">
             <span>默认角色模型 v5 · 50M</span>
-            <span>v5 使用 WASM q8</span>
+            <span>WebGPU fp16 / WASM q8 自适应</span>
             <span>Transformers.js</span>
             <span>纯静态 · 无需后端</span>
           </div>
@@ -68,7 +68,7 @@
             <div id="loadingPanel" class="loading-panel">
               <div class="loading-orb" aria-hidden="true"><span>洞</span></div>
               <h2 id="loadingTitle">正在叫醒洞洞…</h2>
-              <p id="loadingDesc" class="loading-desc">首次加载会下载模型（v5：WASM q8 约 57 MB；旧模型可 WebGPU / WASM），之后浏览器会缓存。</p>
+              <p id="loadingDesc" class="loading-desc">首次加载会下载模型（v5：WebGPU fp16 约 113 MB / WASM q8 约 57 MB），之后浏览器会缓存。</p>
               <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
                 <div id="progressBar" class="progress-fill"></div>
               </div>
@@ -152,7 +152,7 @@
               <h2>新模型，仍在早期</h2>
               <p><strong>默认：树洞角色模型 v5（50M）</strong>：从零预训练并扩量清洗旧库问答，另注入少量固定算术/世界知识数据。能区分角色和停止，但回答仍可能偏短、跑题或复读，不是可靠助手。</p>
               <p><strong>旧版 19M 模型</strong>仍可在下拉框切换（原始基座 / 人设 v8），用于对比。</p>
-              <p>建议用桌面版 Chrome / Edge。v5 使用 WASM q8 以确保兼容；旧版 19M 模型仍可在支持 WebGPU 的浏览器里使用 fp16。</p>
+              <p>建议用桌面版 Chrome / Edge。v5 在支持 WebGPU 且带 shader-f16 的浏览器里加载 fp16（约 113 MB）；否则自动回退 WASM q8（约 57 MB）。</p>
               <label class="switch-row" for="guardToggle">
                 <span>
                   <strong>短身份问题人设兜底（默认关闭，仅人设模型）</strong>

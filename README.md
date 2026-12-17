@@ -7,7 +7,7 @@
 - 参数量 **49,560,960**（d_model 384 / 20 层 / 6 查询头 / 2 KV 头 / d_ff 1536）；从零预训练，使用 `[USER] … [EOS] [ASSISTANT] … [EOS]` 角色格式，不使用 SYSTEM 或人设前缀。
 - 树洞语料：60 万候选帖中 255,527 个帖子进入最终对话，720,493 条对话、约 42.3M token；质量审计 0 重复、0 角色序列错误、0 已知人物别名、0 PII。
 - 注入固定数据集：EleutherAI/arithmetic（2/3 位加减、2 位乘法、单数字三运算）与 OpenStellarTeam/Chinese-SimpleQA（CC-BY-NC-SA-4.0，研究用途），另有同一算术任务族的确定性规则生成补强；不加入自我认知、人设或普通聊天数据。
-- 网页只提供 q8 ONNX（约 55 MB，WASM 运行），因为 50M 的 fp16 ONNX 超过 GitHub 单文件限制。
+- 网页同时提供 fp16 ONNX（约 113 MB，WebGPU 运行）和 q8 ONNX（约 57 MB，WASM 回退）。fp16 超过 GitHub 普通文件 100 MB 限制，因此通过 Git LFS 存储；Actions 的 checkout 开启 LFS 后打包进 Pages artifact。
 - 这是小模型：世界知识固定集训练题回忆约 95/100，但未见新事实基本答不了；简单算术未见题准确率仍有限。适合演示与对比，不是可靠计算器或知识库。
 
 模型文件在 `public/models/treehole-nanochat-v5/`，旧版本仍可在页面下拉框切换。
