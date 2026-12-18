@@ -98,7 +98,8 @@ const els = {
   stopBtn: $("stopBtn"),
   temp: $("temp"),
   tempVal: $("tempVal"),
-  clearBtn: $("clearBtn"),
+  newChatBtn: $("newChatBtn"),
+  conversationList: $("conversationList"),
   guardHint: $("guardHint"),
   guardToggle: $("guardToggle"),
   runtimeValue: $("runtimeValue"),
@@ -127,10 +128,180 @@ const state = {
     return d === "wasm" || d === "webgpu" ? d : null;
   })(),
   guardOn: false,
+  conversations: [],
+  currentConversationId: null,
 };
 
 const progressFiles = new Map();
 let progressFrame = 0;
+const SESSIONS_KEY = `treehole-chat:${MODEL_ID}:sessions:v1`;
+const TEMP_KEY = `treehole-chat:${MODEL_ID}:temperature`;
+const MAX_CONVERSATIONS = 40;
+
+function makeConversation() {
+  return {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    title: "新对话",
+    history: [],
+    createdAt: Date.now(),
+  };
+}
+
+function titleFromText(text) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return "新对话";
+  return clean.length > 16 ? clean.slice(0, 16) + "…" : clean;
+}
+
+function currentConversation() {
+  return state.conversations.find((c) => c.id === state.currentConversationId) || null;
+}
+
+function persistSessions() {
+  try {
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify({ currentId: state.currentConversationId, conversations: state.conversations }));
+  } catch (err) {
+    console.warn("[sessions] save failed:", err);
+  }
+}
+
+function loadSessions() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(SESSIONS_KEY) || "null"); } catch (err) { data = null; }
+  if (data && Array.isArray(data.conversations)) {
+    const convs = data.conversations
+      .filter((c) => c && c.id && Array.isArray(c.history))
+      .map((c) => ({
+        id: String(c.id),
+        title: typeof c.title === "string" && c.title ? c.title : "新对话",
+        history: c.history.filter((h) => h && typeof h.user === "string" && typeof h.assistant === "string"),
+        createdAt: Number(c.createdAt) || Date.now(),
+      }));
+    if (convs.length) {
+      state.conversations = convs.slice(0, MAX_CONVERSATIONS);
+      state.currentConversationId = convs.some((c) => c.id === data.currentId) ? String(data.currentId) : convs[0].id;
+      state.history = currentConversation().history;
+    }
+  }
+  if (!state.conversations.length) {
+    const conv = makeConversation();
+    state.conversations = [conv];
+    state.currentConversationId = conv.id;
+    state.history = conv.history;
+  }
+  try {
+    const savedTemp = localStorage.getItem(TEMP_KEY);
+    if (savedTemp !== null && Number.isFinite(Number(savedTemp))) {
+      els.temp.value = String(Math.min(1.5, Math.max(0, Number(savedTemp))));
+      els.tempVal.textContent = Number(els.temp.value).toFixed(2);
+    }
+  } catch (err) { /* ignore */ }
+}
+
+function renderConversationList() {
+  if (!els.conversationList) return;
+  els.conversationList.innerHTML = "";
+  for (const conv of state.conversations) {
+    const item = document.createElement("div");
+    item.className = "conv-item" + (conv.id === state.currentConversationId ? " active" : "");
+    item.dataset.id = conv.id;
+    item.setAttribute("role", "listitem");
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "conv-open";
+    open.textContent = conv.title || "新对话";
+    open.title = conv.title || "新对话";
+    if (conv.id === state.currentConversationId) open.setAttribute("aria-current", "true");
+    item.appendChild(open);
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "conv-del";
+    del.textContent = "×";
+    del.title = "删除对话";
+    del.setAttribute("aria-label", "删除对话");
+    item.appendChild(del);
+    els.conversationList.appendChild(item);
+  }
+}
+
+function renderCurrentConversation() {
+  els.messages.innerHTML = "";
+  const conv = currentConversation();
+  const history = conv ? conv.history : [];
+  state.history = history;
+  for (const pair of history) {
+    appendMessage({ role: "user", text: pair.user });
+    appendMessage({ role: "assistant", text: pair.assistant, badge: MODEL.label });
+  }
+  els.speedText.textContent = "—";
+  els.ctxText.textContent = `0 / ${MAX_CTX}`;
+  updateSendButton();
+  scrollToBottom();
+}
+
+function initSessions() {
+  loadSessions();
+  renderConversationList();
+  renderCurrentConversation();
+}
+
+function enterConversation(id) {
+  if (state.busy || !state.ready) return;
+  if (id === state.currentConversationId) return;
+  const conv = state.conversations.find((c) => c.id === id);
+  if (!conv) return;
+  state.currentConversationId = conv.id;
+  state.history = conv.history;
+  state.lastInfo = null;
+  renderConversationList();
+  renderCurrentConversation();
+  persistSessions();
+  els.input.focus({ preventScroll: true });
+}
+
+function createConversation() {
+  if (state.busy || !state.ready) return;
+  const cur = currentConversation();
+  if (cur && cur.history.length === 0) {
+    els.input.focus({ preventScroll: true });
+    return;
+  }
+  const conv = makeConversation();
+  state.conversations.unshift(conv);
+  while (state.conversations.length > MAX_CONVERSATIONS) {
+    let idx = state.conversations.findIndex((c) => c.id !== conv.id && c.history.length === 0);
+    if (idx < 0) idx = state.conversations.length - 1;
+    if (state.conversations[idx].id === conv.id) break;
+    state.conversations.splice(idx, 1);
+  }
+  state.currentConversationId = conv.id;
+  state.history = conv.history;
+  state.lastInfo = null;
+  renderConversationList();
+  renderCurrentConversation();
+  persistSessions();
+  els.input.focus({ preventScroll: true });
+}
+
+function deleteConversation(id) {
+  if (state.busy || !state.ready) return;
+  const idx = state.conversations.findIndex((c) => c.id === id);
+  if (idx < 0) return;
+  const conv = state.conversations[idx];
+  if (conv.history.length && !window.confirm("删除这个对话？")) return;
+  const wasCurrent = conv.id === state.currentConversationId;
+  state.conversations.splice(idx, 1);
+  if (!state.conversations.length) state.conversations.push(makeConversation());
+  if (wasCurrent) {
+    const next = state.conversations[Math.min(idx, state.conversations.length - 1)];
+    state.currentConversationId = next.id;
+    state.history = next.history;
+    state.lastInfo = null;
+    renderCurrentConversation();
+  }
+  renderConversationList();
+  persistSessions();
+}
 
 function setStatus(kind, text) {
   els.statusDot.className = `status-dot is-${kind}`;
@@ -290,7 +461,7 @@ async function loadModel(forceDevice = null) {
   els.runtimeValue.textContent = "检测中…";
   els.input.disabled = true;
   els.sendBtn.disabled = true;
-  els.clearBtn.disabled = true;
+  els.newChatBtn.disabled = true;
 
   let runtime;
   try {
@@ -357,27 +528,15 @@ function onModelReady() {
   els.chatBody.classList.remove("hidden");
   els.input.disabled = false;
   els.input.placeholder = MODEL.placeholder;
-  els.clearBtn.disabled = false;
+  els.newChatBtn.disabled = false;
   els.switchRuntimeBtn.classList.remove("hidden");
   if (ROLE_KEYS.has(state.modelKey)) els.switchRuntimeBtn.classList.add("hidden");
   els.switchRuntimeBtn.textContent =
     runtime.device === "webgpu" ? "改用 WASM 模式（兼容）" : "尝试 WebGPU 模式";
   els.guardRow?.classList.toggle("hidden", state.modelKey === "base" || ROLE_KEYS.has(state.modelKey));
   els.input.focus({ preventScroll: true });
-  resetChat();
+  initSessions();
   refreshGuardHint();
-}
-
-function resetChat() {
-  state.history = [];
-  state.lastInfo = null;
-  els.messages.innerHTML = "";
-  els.chips.classList.remove("hidden");
-  els.speedText.textContent = "—";
-  els.ctxText.textContent = `0 / ${MAX_CTX}`;
-  // Keep the chat transcript empty: the greeting is intentionally not inserted
-  // as an assistant message, so it never looks like part of the model context.
-  updateSendButton();
 }
 
 function refreshGuardHint(note = "") {
@@ -474,7 +633,7 @@ function updateSendButton() {
 function setBusyUI(busy) {
   state.busy = busy;
   els.input.disabled = !state.ready || busy;
-  els.clearBtn.disabled = !state.ready || busy;
+  els.newChatBtn.disabled = !state.ready || busy;
   els.sendBtn.classList.toggle("hidden", busy);
   els.stopBtn.classList.toggle("hidden", !busy || !state.ready);
   els.stopBtn.disabled = false;
@@ -627,7 +786,7 @@ async function continueGeneration(row) {
   const continuation =
     state.tokenizer.decode(newIds, { skip_special_tokens: true }).trim() || streamed.trim();
   const finalText = continuation ? baseText + continuation : baseText;
-  if (continuation) last.assistant = finalText;
+  if (continuation) { last.assistant = finalText; persistSessions(); }
   const hitLimit =
     Boolean(continuation) &&
     !stopped &&
@@ -649,11 +808,18 @@ async function sendMessage(rawText) {
   refreshGuardHint();
 
   appendMessage({ role: "user", text });
+  const conv = currentConversation();
+  if (conv && conv.history.length === 0) {
+    conv.title = titleFromText(text);
+    renderConversationList();
+  }
 
   const fallback = state.modelKey === "persona" && state.guardOn ? personaFallback(text, state.history) : null;
   if (fallback) {
     appendMessage({ role: "assistant", text: fallback, badge: "人设兜底", fallback: true });
     state.history.push({ user: text, assistant: fallback });
+    persistSessions();
+    renderConversationList();
     els.speedText.textContent = "兜底回复";
     refreshGuardHint("本次使用了人设兜底");
     updateSendButton();
@@ -716,6 +882,7 @@ async function sendMessage(rawText) {
     (newIds.length === 0 || Number(newIds[newIds.length - 1]) !== 1);
   finishAssistant({ assistant, text: finalText, generatedCount, elapsed, stopped, hitLimit });
   state.history.push({ user: text, assistant: finalText });
+  persistSessions();
   state.stopRequested = false;
   refreshGuardHint();
   setBusyUI(false);
@@ -754,12 +921,21 @@ els.messages.addEventListener("click", (e) => {
 
 els.temp.addEventListener("input", () => {
   els.tempVal.textContent = Number(els.temp.value).toFixed(2);
+  try { localStorage.setItem(TEMP_KEY, els.temp.value); } catch (err) { /* ignore */ }
 });
 
-els.clearBtn.addEventListener("click", () => {
-  if (state.busy || !state.ready) return;
-  resetChat();
-  refreshGuardHint();
+els.newChatBtn.addEventListener("click", () => createConversation());
+
+els.conversationList.addEventListener("click", (e) => {
+  const item = e.target.closest(".conv-item");
+  if (!item) return;
+  const id = item.dataset.id;
+  if (e.target.closest(".conv-del")) {
+    e.stopPropagation();
+    deleteConversation(id);
+    return;
+  }
+  enterConversation(id);
 });
 
 els.guardToggle.addEventListener("change", () => {

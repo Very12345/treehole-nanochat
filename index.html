@@ -7,12 +7,11 @@
     <title>洞洞</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23214e3a'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23fff8ea'%3E洞%3C/text%3E%3C/svg%3E" />
     <style>
-      .page-shell.minimal { width: min(840px, calc(100% - 28px)); padding: 18px 0 24px; }
+      .page-shell.minimal { width: min(1080px, calc(100% - 28px)); padding: 18px 0 24px; }
       .page-shell.minimal main { display: block; padding: 0; min-height: calc(100vh - 42px); }
       .page-shell.minimal .workspace { display: block; width: 100%; }
-      .page-shell.minimal .chat-card { height: min(82vh, 760px); min-height: 520px; }
+      .page-shell.minimal .chat-card { height: min(82vh, 780px); min-height: 540px; max-width: 1080px; margin: 0 auto; }
       .page-shell.minimal .messages { height: auto; min-height: 0; }
-      .page-shell.minimal .chat-card { max-width: 840px; margin: 0 auto; }
     </style>
   </head>
   <body>
@@ -56,14 +55,32 @@
           </div>
 
           <div id="chatBody" class="chat-body hidden">
-            <div id="messages" class="messages" aria-live="polite" aria-label="对话记录"></div>
-            <div class="composer-area">
-              <div class="composer">
-                <textarea id="input" rows="1" placeholder="跟洞洞说点什么…" aria-label="输入消息"></textarea>
-                <button id="sendBtn" class="send-btn" type="button" aria-label="发送" title="发送" disabled>
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" /></svg>
-                </button>
-                <button id="stopBtn" class="stop-btn hidden" type="button">停止</button>
+            <div class="chat-layout">
+              <aside class="conv-sidebar" aria-label="对话列表">
+                <div class="conv-sidebar-head">
+                  <span class="conv-head-label">对话</span>
+                  <button id="newChatBtn" class="new-chat-btn" type="button" disabled>＋ 新建</button>
+                </div>
+                <div id="conversationList" class="conv-list" role="list"></div>
+              </aside>
+              <div class="chat-main">
+                <div id="messages" class="messages" aria-live="polite" aria-label="对话记录"></div>
+                <div class="composer-area">
+                  <div class="composer">
+                    <textarea id="input" rows="1" placeholder="跟洞洞说点什么…" aria-label="输入消息"></textarea>
+                    <button id="sendBtn" class="send-btn" type="button" aria-label="发送" title="发送" disabled>
+                      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" /></svg>
+                    </button>
+                    <button id="stopBtn" class="stop-btn hidden" type="button">停止</button>
+                  </div>
+                  <div class="composer-meta">
+                    <div class="temp-control">
+                      <label for="temp">温度</label>
+                      <input id="temp" type="range" min="0" max="1.5" step="0.05" value="0.85" />
+                      <output id="tempVal" for="temp">0.85</output>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -74,8 +91,6 @@
     <div id="aux" style="display:none" aria-hidden="true">
       <select id="modelSelect"><option value="v8" selected>v8</option></select>
       <div id="chips"></div>
-      <input id="temp" type="range" min="0" max="1.5" step="0.05" value="0.85" /><output id="tempVal"></output>
-      <button id="clearBtn" type="button"></button>
       <span id="guardHint"></span><input id="guardToggle" type="checkbox" />
       <span id="modelValue"></span><span id="runtimeValue"></span><span id="speedText"></span><span id="ctxText"></span>
       <button id="switchRuntimeBtn" type="button"></button>
