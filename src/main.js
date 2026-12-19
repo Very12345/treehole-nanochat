@@ -66,11 +66,19 @@ const MODELS = {
     bytesWebgpu: "约 113 MB", bytesWasm: "约 57 MB",
     allowWebGPU: true,
   },
+  v10: {
+    id: "treehole-nanochat-v10-50m",
+    label: "洞洞 v10（预览）",
+    loadingTitle: "正在加载洞洞 v10…",
+    placeholder: "跟洞洞说点什么…",
+    bytesWebgpu: "约 113 MB", bytesWasm: "约 57 MB",
+    allowWebGPU: true,
+  },
 };
-const ROLE_KEYS = new Set(["v6", "v7", "v7b", "v7c", "v8"]);
+const ROLE_KEYS = new Set(["v6", "v7", "v7b", "v7c", "v8", "v10"]);
 const query = new URLSearchParams(location.search);
-// Default to the new B-scale role-aware v6 model; old models remain opt-in via ?model=base / ?model=persona / ?model=v6.
-const initialModelKey = MODELS[query.get("model")] ? query.get("model") : "v8";
+// v10 is the preview default (better memory/eval than v8); v8 remains available via ?model=v8.
+const initialModelKey = MODELS[query.get("model")] ? query.get("model") : "v10";
 const MODEL = MODELS[initialModelKey];
 const MODEL_ID = MODEL.id;
 const MAX_NEW = DEFAULT_MAX_NEW;
@@ -676,7 +684,7 @@ async function generateOnce(prompt, streamer) {
     attention_mask: attentionMask,
     max_new_tokens: MAX_NEW,
     do_sample: temperature > 0,
-    repetition_penalty: ((state.modelKey === "v7" || state.modelKey === "v7b" || state.modelKey === "v7c" || state.modelKey === "v8") ? 1.3 : ROLE_KEYS.has(state.modelKey) ? 1.15 : 1.1),
+    repetition_penalty: ((state.modelKey === "v7" || state.modelKey === "v7b" || state.modelKey === "v7c" || state.modelKey === "v8" || state.modelKey === "v10") ? 1.3 : ROLE_KEYS.has(state.modelKey) ? 1.15 : 1.1),
     eos_token_id: 1,
     pad_token_id: 0,
     streamer,
