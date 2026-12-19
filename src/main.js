@@ -68,7 +68,7 @@ const MODELS = {
   },
   v10: {
     id: "treehole-nanochat-v10-50m",
-    label: "洞洞 v10（预览）",
+    label: "洞洞 v10（实验·含合成数据）",
     loadingTitle: "正在加载洞洞 v10…",
     placeholder: "跟洞洞说点什么…",
     bytesWebgpu: "约 113 MB", bytesWasm: "约 57 MB",
@@ -77,8 +77,8 @@ const MODELS = {
 };
 const ROLE_KEYS = new Set(["v6", "v7", "v7b", "v7c", "v8", "v10"]);
 const query = new URLSearchParams(location.search);
-// v10 is the preview default (better memory/eval than v8); v8 remains available via ?model=v8.
-const initialModelKey = MODELS[query.get("model")] ? query.get("model") : "v10";
+// Default back to v8: v10 was trained with synthetic template data that the user has ruled out.
+const initialModelKey = MODELS[query.get("model")] ? query.get("model") : "v8";
 const MODEL = MODELS[initialModelKey];
 const MODEL_ID = MODEL.id;
 const MAX_NEW = DEFAULT_MAX_NEW;
